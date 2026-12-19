@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F4B400">
 <title>Chat Pata Sukkur</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 :root{--ink:#3A1F14;--gold:#F4B400;--green:#1E7B4B;--red:#D7263D;--bg:#F2F2EE;--card:#fff;--line:#E2DED6;--mute:#7A6A60}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -42,6 +43,20 @@ input:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold
 .small{font-size:14px;color:var(--mute)}
 .pay{display:flex;gap:8px}.pay button{flex:1;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:12px 4px;font-weight:800;font-size:15px}.pay button.on{border-color:var(--green);background:#E6F4EC;color:var(--green)}
 .payinfo{background:#FFF6D6;border-radius:8px;padding:12px;margin-top:10px;font-size:15px}
+h2{scroll-margin-top:110px}
+.item{align-items:flex-start;padding:12px;margin-bottom:24px;border-radius:14px}
+.item .nm{padding-top:2px}.item .nm span{display:block;margin-top:4px}
+.pic{position:relative;width:96px;height:96px;flex:none;margin-bottom:6px}
+.pic img,.pic .ph{width:100%;height:100%;object-fit:cover;border-radius:12px;background:#F4E6B8;display:flex;align-items:center;justify-content:center;font-size:34px}
+.pic .ctl{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);white-space:nowrap}
+.pic .add{background:#fff;color:var(--green);border:1.5px solid var(--green);border-radius:20px;height:34px;padding:0 22px;font-size:15px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pic .qty{background:#fff;border:1.5px solid var(--green);border-radius:20px;padding:0 4px;gap:6px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pic .qty button{background:none;color:var(--green);height:32px;min-width:30px}
+.info{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:6px;display:flex;gap:16px;flex-wrap:wrap;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px}
+.chips button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-weight:800;color:var(--ink);font-size:14px}
+#map{height:230px;border-radius:10px;margin-top:8px;border:1.5px solid var(--line)}
+.locbtn{width:100%;border:2px solid var(--green);background:#fff;color:var(--green);border-radius:8px;padding:12px;font-weight:800;font-size:15px}
 #err{background:var(--red);color:#fff;padding:12px 14px;font-weight:700;display:none}
 </style>
 </head>
@@ -53,6 +68,7 @@ input:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold
 <nav class="tabs"><button id="t-menu" class="on">Menu</button><button id="t-orders">My orders</button></nav>
 <div id="sheet"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -75,7 +91,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const STEPS = ["new", "accepted", "assigned", "pickedup", "delivered"];
 const LABEL = { new: "Waiting for the restaurant", accepted: "Accepted, being prepared", assigned: "Rider assigned", pickedup: "On the way to you", delivered: "Delivered", cancelled: "Cancelled" };
 
-let menu = [], cart = {}, orders = [], uid = null, tab = "menu", checkout = false, started = false, payMethod = "cash", payInfo = {}, txn = "", noteTxt = "";
+let menu = [], cart = {}, orders = [], uid = null, tab = "menu", checkout = false, started = false, payMethod = "cash", payInfo = {}, txn = "", noteTxt = "", dlv = {}, loc = null, map = null, marker = null;
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem("cps") || "{}"); } catch (e) {}
 
@@ -93,6 +109,7 @@ onAuthStateChanged(auth, u => {
       s => { orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 9e9) - (a.createdAt?.seconds || 9e9)); render(); },
       e => showErr("Could not load your orders (" + e.code + ")."));
     onSnapshot(doc(db, "settings", "payment"), s => { payInfo = s.exists() ? s.data() : {}; }, () => {});
+    onSnapshot(doc(db, "settings", "delivery"), s => { dlv = s.exists() ? s.data() : {}; updateFee(); }, () => {});
   } else {
     signInAnonymously(auth).catch(e => showErr("Could not sign in (" + e.code + "). Check your internet and try again."));
   }
@@ -101,6 +118,55 @@ onAuthStateChanged(auth, u => {
 const cartItems = () => menu.filter(i => cart[i.id]).map(i => ({ id: i.id, name: i.name, price: Number(i.price) || 0, qty: cart[i.id] }));
 const total = () => cartItems().reduce((t, i) => t + i.price * i.qty, 0);
 const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const km = (a, b) => {
+  const r = x => x * Math.PI / 180, R = 6371, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const hasDel = () => dlv && typeof dlv.lat === "number" && typeof dlv.lng === "number";
+function delivery() {
+  if (!hasDel()) return { fee: 0, d: 0, ok: true, none: true };
+  if (!loc) return { fee: 0, d: 0, ok: false, wait: true };
+  const d = Math.round(km(dlv, loc) * (Number(dlv.factor) || 1.3) * 10) / 10, perKm = Number(dlv.perKm) || 100, min = Number(dlv.minFee) || 0, max = Number(dlv.maxKm) || 0;
+  const fee = Math.max(min, Math.ceil(d / 0.5 - 1e-9) * 0.5 * perKm);
+  return { fee: Math.round(fee), d, ok: !max || d <= max, max };
+}
+const grand = () => total() + delivery().fee;
+function etaLine(o) {
+  if (o.status === "new") return '<div style="margin:4px 0;font-weight:700">Waiting for the restaurant to confirm your order...</div>';
+  if (o.etaAt && ["accepted", "assigned", "pickedup"].includes(o.status)) {
+    const m = Math.max(0, Math.round((o.etaAt - Date.now()) / 60000));
+    return '<div style="margin:6px 0;font-weight:800;font-size:17px">Expected by ' + new Date(o.etaAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · about " + m + " min</div>";
+  }
+  return "";
+}
+function setLoc(lat, lng, pan) {
+  loc = { lat, lng };
+  if (marker) marker.setLatLng([lat, lng]);
+  if (pan && map) map.setView([lat, lng], 16);
+  updateFee();
+}
+function initMap() {
+  map = null; marker = null;
+  const el = $("#map"); if (!el || !window.L) return;
+  L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
+  const c = loc || (hasDel() ? { lat: dlv.lat, lng: dlv.lng } : { lat: 27.7052, lng: 68.8574 });
+  map = L.map(el).setView([c.lat, c.lng], loc ? 16 : 14);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  marker = L.marker([c.lat, c.lng], { draggable: true }).addTo(map);
+  marker.on("dragend", () => { const p = marker.getLatLng(); setLoc(p.lat, p.lng, false); });
+  map.on("click", e => setLoc(e.latlng.lat, e.latlng.lng, false));
+  setTimeout(() => map && map.invalidateSize(), 250);
+}
+function updateFee() {
+  const dl = $("#dl"); if (!dl) return;
+  const d = delivery();
+  dl.textContent = d.none ? "-" : d.wait ? "Choose your location" : d.ok ? "Rs " + d.fee + " (" + d.d.toFixed(1) + " km)" : "Too far";
+  $("#gt").textContent = "Rs " + grand();
+  document.querySelectorAll(".gtp").forEach(x => x.textContent = grand());
+  const li = $("#locinfo");
+  if (li) li.textContent = (!d.ok && !d.wait) ? "Sorry, we deliver up to " + d.max + " km only." : "Tap the map or drag the pin to your exact spot.";
+}
 
 function render() {
   $("#t-menu").className = tab === "menu" ? "on" : "";
@@ -111,12 +177,16 @@ function render() {
     else {
       const cats = {};
       menu.forEach(i => (cats[i.category || "Menu"] = cats[i.category || "Menu"] || []).push(i));
-      a.innerHTML = Object.keys(cats).map(c => "<h2>" + esc(c) + "</h2>" + cats[c].map(i => {
-        const q = cart[i.id] || 0;
-        return '<div class="item"><div class="nm"><b>' + esc(i.name) + "</b><span>Rs " + esc(i.price) + "</span></div>" +
-          (q ? '<div class="qty"><button data-m="' + i.id + '">−</button><b>' + q + '</b><button data-p="' + i.id + '">+</button></div>'
-             : '<button class="add" data-p="' + i.id + '">Add</button>') + "</div>";
-      }).join("")).join("");
+      const names = Object.keys(cats), mins = Number(dlv.etaMin) || 40;
+      a.innerHTML = '<div class="info"><span>🕒 About ' + mins + ' min</span>' + (hasDel() ? '<span>🛵 Delivery from Rs ' + (Number(dlv.minFee) || 0) + "</span>" : "") + "</div>" +
+        (names.length > 1 ? '<div class="chips">' + names.map((c, n) => '<button data-cat="c' + n + '">' + esc(c) + "</button>").join("") + "</div>" : "") +
+        names.map((c, n) => '<h2 id="c' + n + '">' + esc(c) + "</h2>" + cats[c].map(i => {
+          const q = cart[i.id] || 0;
+          return '<div class="item"><div class="nm"><b>' + esc(i.name) + "</b><span>Rs " + esc(i.price) + "</span></div>" +
+            '<div class="pic">' + (i.img ? '<img src="' + esc(i.img) + '" alt="" loading="lazy">' : '<div class="ph">🍽</div>') + '<div class="ctl">' +
+            (q ? '<div class="qty"><button data-m="' + i.id + '">−</button><b>' + q + '</b><button data-p="' + i.id + '">+</button></div>'
+               : '<button class="add" data-p="' + i.id + '">Add</button>') + "</div></div></div>";
+        }).join("")).join("");
     }
   } else {
     a.innerHTML = orders.length ? orders.map(o => {
@@ -124,9 +194,11 @@ function render() {
       const cls = o.status === "delivered" ? "st done" : o.status === "cancelled" ? "st bad" : "st";
       return '<div class="ord"><div class="small">' + (o.createdAt ? new Date(o.createdAt.seconds * 1000).toLocaleString() : "Just now") + "</div>" +
         '<span class="' + cls + '">' + esc(LABEL[o.status] || o.status) + "</span>" +
+        etaLine(o) +
         '<div class="small">' + (o.payMethod === "online" ? (o.payStatus === "paid" ? "Paid online" : "Online payment: waiting for the restaurant to confirm") : "Cash on delivery") + "</div>" +
         (o.status !== "cancelled" ? '<div class="prog">' + STEPS.map((s, n) => '<i class="' + (n <= idx ? "f" : "") + '"></i>').join("") + "</div>" : "") +
         (o.items || []).map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span><span>Rs " + esc(i.qty * i.price) + "</span></div>").join("") +
+        (o.deliveryFee ? '<div class="row"><span>Delivery</span><span>Rs ' + esc(o.deliveryFee) + "</span></div>" : "") +
         '<div class="row tot"><span>Total</span><span>Rs ' + esc(o.total) + "</span></div></div>";
     }).join("") : '<div class="empty">You have not placed any orders yet.</div>';
   }
@@ -140,19 +212,23 @@ function render() {
 function openSheet() {
   $("#sheet").innerHTML = '<div class="sheet"><div><h3>Your order</h3>' +
     cartItems().map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span><span>Rs " + i.qty * i.price + "</span></div>").join("") +
-    '<div class="row tot"><span>Total</span><span>Rs ' + total() + '</span></div>' +
+    '<div class="row"><span>Items</span><span>Rs ' + total() + '</span></div>' +
+    '<div class="row"><span>Delivery</span><span id="dl"></span></div>' +
+    '<div class="row tot"><span>Total</span><span id="gt"></span></div>' +
     '<label for="n">Your name</label><input id="n" value="' + esc(saved.name) + '" autocomplete="name">' +
     '<label for="p">Phone number</label><input id="p" type="tel" value="' + esc(saved.phone) + '" autocomplete="tel">' +
     '<label for="a">Delivery address</label><textarea id="a" rows="2">' + esc(saved.address) + "</textarea>" +
+    (hasDel() ? '<label>Your location on the map</label><button class="locbtn" id="gps" type="button">Use my current location</button><div id="map"></div><div class="small" id="locinfo" style="margin-top:6px"></div>' : '') +
     '<label for="x">Note for the restaurant (optional)</label><input id="x" value="' + esc(noteTxt) + '" placeholder="Less spicy, extra chutney...">' +
     '<label>How will you pay?</label>' +
     '<div class="pay"><button data-pay="cash" class="' + (payMethod === "cash" ? "on" : "") + '">Cash on delivery</button><button data-pay="online" class="' + (payMethod === "online" ? "on" : "") + '">Online (UBL)</button></div>' +
     (payMethod === "online"
       ? (payInfo.account
-          ? '<div class="payinfo"><b>Send Rs ' + total() + ' to this UBL account:</b><br>Account title: ' + esc(payInfo.title) + '<br>Account / IBAN: ' + esc(payInfo.account) + (payInfo.note ? "<br>" + esc(payInfo.note) : "") + '</div><label for="tx">Transaction ID from your payment receipt</label><input id="tx" value="' + esc(txn) + '">'
+          ? '<div class="payinfo"><b>Send Rs <span class="gtp"></span> to this UBL account:</b><br>Account title: ' + esc(payInfo.title) + '<br>Account / IBAN: ' + esc(payInfo.account) + (payInfo.note ? "<br>" + esc(payInfo.note) : "") + '</div><label for="tx">Transaction ID from your payment receipt</label><input id="tx" value="' + esc(txn) + '">'
           : '<div class="payinfo">Online payment is not set up yet. Please choose cash.</div>')
       : '<div class="small" style="margin-top:8px">Pay cash to the rider on delivery.</div>') +
     '<button class="big" id="place">Place order</button><button class="ghost" id="close">Back to menu</button></div></div>';
+  initMap(); updateFee();
 }
 
 document.addEventListener("click", async e => {
@@ -163,6 +239,11 @@ document.addEventListener("click", async e => {
   else if (t.id === "t-orders") { tab = "orders"; render(); }
   else if (t.id === "open") { checkout = true; render(); }
   else if (t.id === "close") { checkout = false; render(); }
+  else if (t.dataset.cat) { const el = document.getElementById(t.dataset.cat); if (el) el.scrollIntoView({ behavior: "smooth" }); }
+  else if (t.id === "gps") {
+    if (!navigator.geolocation) { alert("Location is not available on this phone. Please tap the map."); return; }
+    navigator.geolocation.getCurrentPosition(p => setLoc(p.coords.latitude, p.coords.longitude, true), () => alert("Could not get your location. Please allow location access, or tap the map."), { enableHighAccuracy: true, timeout: 15000 });
+  }
   else if (t.dataset.pay) {
     saved = { name: $("#n").value, phone: $("#p").value, address: $("#a").value };
     noteTxt = $("#x").value; txn = $("#tx") ? $("#tx").value : txn;
@@ -171,6 +252,9 @@ document.addEventListener("click", async e => {
   else if (t.id === "place") {
     const name = $("#n").value.trim(), phone = $("#p").value.trim(), address = $("#a").value.trim();
     if (!name || !phone || !address) { alert("Please fill in your name, phone number and address."); return; }
+    const dv = delivery();
+    if (hasDel() && dv.wait) { alert("Please choose your delivery location on the map."); return; }
+    if (!dv.ok) { alert("Sorry, your location is too far for delivery."); return; }
     txn = $("#tx") ? $("#tx").value.trim() : "";
     if (payMethod === "online" && !payInfo.account) { alert("Online payment is not set up yet. Please choose cash."); return; }
     if (payMethod === "online" && !txn) { alert("Please enter the transaction ID of your payment."); return; }
@@ -180,7 +264,7 @@ document.addEventListener("click", async e => {
       try { localStorage.setItem("cps", JSON.stringify(saved)); } catch (err) {}
       await addDoc(collection(db, "orders"), {
         customerUid: uid, customerName: name, phone, address, note: $("#x").value.trim(),
-        items: cartItems(), total: total(), payMethod, payStatus: payMethod === "cash" ? "cash_due" : "pending_verify", txnId: payMethod === "online" ? txn : "", status: "new", riderId: null, riderName: null, createdAt: serverTimestamp()
+        items: cartItems(), total: grand(), subtotal: total(), deliveryFee: dv.fee, distanceKm: Math.round(dv.d * 10) / 10, lat: loc ? loc.lat : null, lng: loc ? loc.lng : null, payMethod, payStatus: payMethod === "cash" ? "cash_due" : "pending_verify", txnId: payMethod === "online" ? txn : "", status: "new", riderId: null, riderName: null, createdAt: serverTimestamp()
       });
       cart = {}; checkout = false; tab = "orders"; txn = ""; noteTxt = ""; render();
     } catch (err) {
@@ -189,6 +273,7 @@ document.addEventListener("click", async e => {
     }
   }
 });
+setInterval(() => { if (tab === "orders" && !checkout) render(); }, 30000);
 render();
 </script>
 </body>
