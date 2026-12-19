@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3A1F14">
+<title>Chat Pata Sukkur Owner</title>
+<style>
+:root{--ink:#3A1F14;--gold:#F4B400;--green:#1E7B4B;--red:#D7263D;--bg:#F2F2EE;--card:#fff;--line:#E2DED6;--mute:#7A6A60}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px;font-size:16px;line-height:1.4}
+header{background:var(--ink);color:var(--gold);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;font-weight:900}header button{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:6px 10px;font-weight:700}
+main{padding:12px}
+h2{font-size:15px;font-weight:800;margin:14px 0 8px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-weight:900}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:800;font-size:13px;background:var(--gold);margin:2px 4px 2px 0}
+.badge.g{background:var(--green);color:#fff}.badge.r{background:var(--red);color:#fff}.badge.m{background:#E9E4DB}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.b{border:0;background:var(--green);color:#fff;font-weight:800;border-radius:8px;padding:12px 16px;font-size:15px}
+button.b.o{background:var(--gold);color:var(--ink)}button.b.d{background:var(--red)}button.b.s{background:#E9E4DB;color:var(--ink)}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+input{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus{outline:2px solid var(--gold)}
+.small{font-size:14px;color:var(--mute)}.empty{text-align:center;color:var(--mute);padding:36px 10px}
+a{color:var(--green);font-weight:700}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+.tabs button{flex:1;border:0;background:none;color:#cbb9ad;padding:15px 0;font-size:14px;font-weight:800}.tabs button.on{color:var(--gold)}
+.seg{display:flex;gap:8px;margin-bottom:8px}.seg button{flex:1;border:2px solid var(--line);background:#fff;border-radius:8px;padding:10px;font-weight:800;color:var(--ink)}.seg button.on{border-color:var(--green);background:#E6F4EC;color:var(--green)}
+.thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#F4E6B8;flex:none;display:block}
+.eta{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.eta b{min-width:96px;text-align:center}
+.eta button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;font-weight:800;color:var(--ink);font-size:15px}
+.card.new{border-left:6px solid var(--gold)}
+input[type=file]{padding:10px}
+.big{font-size:28px;font-weight:900}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#err{background:var(--red);color:#fff;padding:12px 14px;font-weight:700;display:none}
+.login{max-width:420px;margin:40px auto;padding:0 16px}
+</style>
+</head>
+<body>
+<header><h1>Chat Pata Sukkur · Owner</h1><button id="out" style="display:none">Log out</button></header>
+<div id="err"></div>
+<main id="app"></main>
+<nav class="tabs" id="tabs" style="display:none">
+<button data-t="orders" class="on">Orders</button><button data-t="menu">Menu</button><button data-t="acc">Hisaab</button><button data-t="set">Settings</button>
+</nav>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB-3C9fXmBAt_HCDysv30p2ydsXVSmiq6M",
+  authDomain: "chatpata-sukkur-food.firebaseapp.com",
+  projectId: "chatpata-sukkur-food",
+  storageBucket: "chatpata-sukkur-food.firebasestorage.app",
+  messagingSenderId: "248146965919",
+  appId: "1:248146965919:web:6c465320b0d08c8b79b9aa"
+};
+const OWNER = "noonaria24@gmail.com";
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LABEL = { new: "New order", accepted: "Accepted", assigned: "Rider assigned", pickedup: "On the way", delivered: "Delivered", cancelled: "Cancelled" };
+
+let tab = "orders", filter = "active", range = "today", orders = [], menu = [], pay = {}, dlv = {}, draft = {}, form = { n: "", p: "", c: "" }, newImg = "", started = false, first = true;
+const err = m => { const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; };
+
+onAuthStateChanged(auth, u => {
+  if (u && !u.isAnonymous && u.email === OWNER) {
+    $("#out").style.display = "block"; $("#tabs").style.display = "flex"; err("");
+    if (!started) { started = true; listen(); }
+    render();
+  } else { $("#out").style.display = "none"; $("#tabs").style.display = "none"; loginView(); }
+});
+
+function loginView(msg) {
+  $("#app").innerHTML = '<div class="login"><div class="card"><h2 style="margin-top:0">Owner login</h2>' +
+    '<label for="em">Email</label><input id="em" type="email" value="' + OWNER + '" autocomplete="username">' +
+    '<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">' +
+    '<div class="small" id="lm" style="color:#D7263D;margin-top:8px">' + esc(msg || "") + '</div>' +
+    '<div class="btns"><button class="b" id="go" style="width:100%">Log in</button></div></div></div>';
+}
+
+function listen() {
+  onSnapshot(collection(db, "orders"), s => {
+    if (!first) s.docChanges().forEach(c => { if (c.type === "added") beep(); });
+    first = false;
+    orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 9e9) - (a.createdAt?.seconds || 9e9));
+    render();
+  }, e => err("Orders: " + e.code));
+  onSnapshot(collection(db, "menu"), s => { menu = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.category).localeCompare(String(b.category))); render(); }, e => err("Menu: " + e.code));
+  onSnapshot(doc(db, "settings", "payment"), s => { pay = s.exists() ? s.data() : {}; render(); }, () => {});
+  onSnapshot(doc(db, "settings", "delivery"), s => { dlv = s.exists() ? s.data() : {}; render(); }, () => {});
+}
+
+setInterval(() => { if (tab === "orders") render(); }, 30000);
+
+function shrink(file, max = 480) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = () => rej(new Error("bad image"));
+    img.src = url;
+  });
+}
+
+function beep() {
+  try {
+    const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .25; o.start(); o.stop(c.currentTime + .5);
+    navigator.vibrate && navigator.vibrate([300, 150, 300]);
+  } catch (e) {}
+}
+
+const payBadge = o => o.payMethod === "online"
+  ? (o.payStatus === "paid" ? '<span class="badge g">Online paid</span>' : '<span class="badge r">Online: confirm payment</span>')
+  : (o.payStatus === "paid" ? '<span class="badge g">Cash received</span>' : '<span class="badge m">Cash on delivery</span>');
+
+function orderCard(o) {
+  const t = o.createdAt ? new Date(o.createdAt.seconds * 1000).toLocaleString() : "Just now";
+  let b = "";
+  const defMin = Number(dlv.etaMin) || 40;
+  let e = "";
+  if (o.status === "new") {
+    const m = draft[o.id] ?? defMin;
+    e = '<div class="eta"><span class="small">Delivery time:</span><button data-eta="-5" data-id="' + o.id + '">−5</button><b>' + m + ' min</b><button data-eta="5" data-id="' + o.id + '">+5</button></div>';
+  } else if (o.etaAt && ["accepted", "assigned", "pickedup"].includes(o.status)) {
+    const left = Math.round((o.etaAt - Date.now()) / 60000);
+    e = '<div class="eta"><span class="small">Customer sees:</span><button data-eta="-5" data-id="' + o.id + '">−5</button><b>' + (left > 0 ? left + " min left" : "Late " + (-left) + " min") + '</b><button data-eta="5" data-id="' + o.id + '">+5</button></div>';
+  }
+  if (o.status === "new") b = '<button class="b" data-a="accepted" data-id="' + o.id + '">Accept</button><button class="b d" data-a="cancelled" data-id="' + o.id + '">Cancel</button>';
+  else if (o.status === "accepted") b = '<button class="b o" data-a="assign" data-id="' + o.id + '">Give to rider</button>';
+  else if (o.status === "assigned") b = '<button class="b" data-a="pickedup" data-id="' + o.id + '">Picked up</button>';
+  else if (o.status === "pickedup") b = '<button class="b" data-a="delivered" data-id="' + o.id + '">Delivered</button>';
+  if (o.payMethod === "online" && o.payStatus !== "paid" && o.status !== "cancelled") b += '<button class="b o" data-a="paid" data-id="' + o.id + '">Payment received</button>';
+  return '<div class="card' + (o.status === "new" ? " new" : "") + '"><div class="small">' + esc(t) + '</div><span class="badge' + (o.status === "delivered" ? " g" : o.status === "cancelled" ? " r" : "") + '">' + esc(LABEL[o.status] || o.status) + "</span>" + payBadge(o) +
+    "<div style='margin-top:6px'><b>" + esc(o.customerName) + '</b> · <a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + "</a></div>" +
+    '<div class="small">' + esc(o.address) + "</div>" +
+    (o.lat != null ? '<div class="small"><a href="https://www.google.com/maps?q=' + Number(o.lat) + "," + Number(o.lng) + '" target="_blank" rel="noopener">Open location in Maps</a>' + (o.distanceKm ? " · " + esc(o.distanceKm) + " km" : "") + "</div>" : "") + (o.note ? '<div class="small">Note: ' + esc(o.note) + "</div>" : "") +
+    (o.txnId ? '<div class="small">Transaction ID: <b>' + esc(o.txnId) + "</b></div>" : "") +
+    (o.riderName ? '<div class="small">Rider: <b>' + esc(o.riderName) + "</b></div>" : "") +
+    '<div style="margin-top:8px">' + (o.items || []).map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span><span>Rs " + esc(i.qty * i.price) + "</span></div>").join("") +
+    (o.deliveryFee ? '<div class="row"><span>Delivery</span><span>Rs ' + esc(o.deliveryFee) + "</span></div>" : "") +
+    '<div class="row tot"><span>Total</span><span>Rs ' + esc(o.total) + "</span></div></div>" + e + (b ? '<div class="btns">' + b + "</div>" : "") + "</div>";
+}
+
+function deliveryCard() {
+  const has = typeof dlv.lat === "number";
+  return '<div class="card"><h2 style="margin-top:0">Delivery</h2><div class="small">Customers choose their spot on a map. The fee is worked out from your restaurant location.</div>' +
+    '<div class="small" style="margin-top:8px">Restaurant location: <b>' + (has ? Number(dlv.lat).toFixed(5) + ", " + Number(dlv.lng).toFixed(5) : "not set yet") + "</b></div>" +
+    '<div class="btns"><button class="b o" id="setloc">Set restaurant location (stand at the restaurant)</button></div>' +
+    '<label for="dk">Fee per km (Rs)</label><input id="dk" type="number" inputmode="numeric" value="' + esc(dlv.perKm ?? 100) + '">' +
+    '<label for="dm">Minimum fee (Rs)</label><input id="dm" type="number" inputmode="numeric" value="' + esc(dlv.minFee ?? 100) + '">' +
+    '<label for="dx">Maximum distance in km (0 = no limit)</label><input id="dx" type="number" inputmode="decimal" value="' + esc(dlv.maxKm ?? 8) + '">' +
+    '<label for="dt">Usual delivery time (minutes, shown to customers)</label><input id="dt" type="number" inputmode="numeric" value="' + esc(dlv.etaMin ?? 40) + '">' +
+    '<label for="df">Road factor</label><input id="df" type="number" inputmode="decimal" step="0.1" value="' + esc(dlv.factor ?? 1.3) + '"><div class="small">Map distance (straight line) x this number is about the road distance. Keep 1.3 unless fees feel too high or too low.</div>' +
+    '<div class="btns"><button class="b" id="savd" style="width:100%">Save delivery settings</button></div></div>';
+}
+
+function render() {
+  if (!auth.currentUser || auth.currentUser.isAnonymous || auth.currentUser.email !== OWNER) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.className = x.dataset.t === tab ? "on" : "");
+  const a = $("#app");
+  if (document.activeElement && ["INPUT"].includes(document.activeElement.tagName) && tab !== "orders") return;
+  if (tab === "orders") {
+    const act = o => !["delivered", "cancelled"].includes(o.status);
+    const list = orders.filter(o => filter === "active" ? act(o) : !act(o));
+    a.innerHTML = '<div class="seg"><button data-f="active" class="' + (filter === "active" ? "on" : "") + '">Active (' + orders.filter(act).length + ')</button><button data-f="done" class="' + (filter === "done" ? "on" : "") + '">Done</button></div>' +
+      (list.length ? list.map(orderCard).join("") : '<div class="empty">No orders here.</div>');
+  } else if (tab === "menu") {
+    a.innerHTML = '<div class="card"><h2 style="margin-top:0">Add menu item</h2><label for="mn">Item name</label><input id="mn" placeholder="Dahi Bhalla" value="' + esc(form.n) + '">' +
+      '<label for="mp">Price (Rs)</label><input id="mp" type="number" inputmode="numeric" value="' + esc(form.p) + '"><label for="mc">Category</label><input id="mc" placeholder="Chaat, Drinks, Sweets..." value="' + esc(form.c) + '">' +
+      '<label for="mi">Photo (optional)</label><input id="mi" type="file" accept="image/*">' + (newImg ? '<img class="thumb" style="margin-top:8px;width:96px;height:96px" src="' + newImg + '" alt="">' : "") +
+      '<div class="btns"><button class="b" id="addm" style="width:100%">Add to menu</button></div></div>' +
+      (menu.length ? menu.map(i => '<div class="card"><div style="display:flex;gap:12px;align-items:center">' + (i.img ? '<img class="thumb" src="' + esc(i.img) + '" alt="">' : '<div class="thumb"></div>') + '<div style="flex:1"><div class="row"><b>' + esc(i.name) + "</b><b>Rs " + esc(i.price) + '</b></div><div class="small">' + esc(i.category) + "</div></div></div>" +
+        '<label class="small" style="margin-top:10px">' + (i.img ? "Change photo" : "Add photo") + '</label><input type="file" accept="image/*" data-pic="' + i.id + '">' +
+        '<div class="btns"><button class="b ' + (i.available === false ? "s" : "") + '" data-tg="' + i.id + '">' + (i.available === false ? "Unavailable (tap to show)" : "Available (tap to hide)") + '</button><button class="b d" data-del="' + i.id + '">Delete</button></div></div>').join("") : '<div class="empty">No items yet. Add your first one above.</div>');
+  } else if (tab === "acc") {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const inR = o => range === "all" || (o.createdAt && o.createdAt.seconds * 1000 >= start.getTime());
+    const del = orders.filter(o => inR(o) && o.status === "delivered");
+    const sum = l => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
+    const cash = del.filter(o => o.payMethod !== "online"), onl = del.filter(o => o.payMethod === "online" && o.payStatus === "paid");
+    const wait = orders.filter(o => inR(o) && o.payMethod === "online" && o.payStatus !== "paid" && o.status !== "cancelled");
+    const prog = orders.filter(o => inR(o) && !["delivered", "cancelled"].includes(o.status));
+    a.innerHTML = '<div class="seg"><button data-r="today" class="' + (range === "today" ? "on" : "") + '">Today</button><button data-r="all" class="' + (range === "all" ? "on" : "") + '">All time</button></div>' +
+      '<div class="card"><div class="small">Total sales (delivered)</div><div class="big">Rs ' + sum(del) + '</div><div class="small">' + del.length + ' orders</div></div>' +
+      '<div class="grid"><div class="card"><div class="small">Cash</div><div class="big" style="font-size:22px">Rs ' + sum(cash) + '</div><div class="small">' + cash.length + ' orders</div></div>' +
+      '<div class="card"><div class="small">Online (UBL)</div><div class="big" style="font-size:22px">Rs ' + sum(onl) + '</div><div class="small">' + onl.length + ' orders</div></div></div>' +
+      '<div class="card"><div class="row"><span>Online payments waiting for your confirmation</span><b>Rs ' + sum(wait) + "</b></div><div class='row'><span>Orders still in progress</span><b>" + prog.length + " (Rs " + sum(prog) + ")</b></div></div>";
+  } else {
+    a.innerHTML = '<div class="card"><h2 style="margin-top:0">Online payment details (UBL)</h2><div class="small">Customers who choose Online will see this to send their payment.</div>' +
+      '<label for="st">Account title</label><input id="st" value="' + esc(pay.title) + '"><label for="sa">Account number / IBAN</label><input id="sa" value="' + esc(pay.account) + '">' +
+      '<label for="sn">Extra note (optional)</label><input id="sn" value="' + esc(pay.note) + '" placeholder="e.g. Send screenshot on WhatsApp 03XX...">' +
+      '<div class="btns"><button class="b" id="savep" style="width:100%">Save</button></div></div>' + deliveryCard();
+  }
+}
+
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "mn") form.n = e.target.value; else if (id === "mp") form.p = e.target.value; else if (id === "mc") form.c = e.target.value;
+});
+document.addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const img = await shrink(f);
+    if (e.target.id === "mi") newImg = img;
+    else if (e.target.dataset.pic) await updateDoc(doc(db, "menu", e.target.dataset.pic), { img });
+    if (document.activeElement) document.activeElement.blur();
+    render();
+  } catch (x) { err("Could not use that photo (" + (x.code || x.message) + ")"); }
+});
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.id === "go") {
+      $("#lm").textContent = "";
+      try { await signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); }
+      catch (x) { $("#lm").textContent = "Login failed (" + x.code + ")"; }
+    } else if (t.id === "out") { await signOut(auth); started = false; first = true; }
+    else if (t.dataset.t) { tab = t.dataset.t; render(); }
+    else if (t.dataset.f) { filter = t.dataset.f; render(); }
+    else if (t.dataset.r) { range = t.dataset.r; render(); }
+    else if (t.dataset.eta) {
+      const o = orders.find(x => x.id === t.dataset.id), d = Number(t.dataset.eta);
+      if (o.status === "new") { draft[o.id] = Math.max(5, (draft[o.id] ?? (Number(dlv.etaMin) || 40)) + d); render(); }
+      else await updateDoc(doc(db, "orders", o.id), { etaAt: (o.etaAt || Date.now()) + d * 60000, etaMin: Math.max(0, (o.etaMin || 0) + d) });
+    }
+    else if (t.dataset.a) {
+      const o = orders.find(x => x.id === t.dataset.id), a = t.dataset.a, ref = doc(db, "orders", t.dataset.id);
+      if (a === "assign") { const n = prompt("Rider name?"); if (!n || !n.trim()) return; await updateDoc(ref, { status: "assigned", riderName: n.trim() }); }
+      else if (a === "paid") await updateDoc(ref, { payStatus: "paid" });
+      else if (a === "delivered") await updateDoc(ref, { status: "delivered", payStatus: o.payMethod === "online" ? o.payStatus : "paid" });
+      else if (a === "cancelled") { if (confirm("Cancel this order?")) await updateDoc(ref, { status: "cancelled" }); }
+      else if (a === "accepted") { const m = draft[o.id] ?? (Number(dlv.etaMin) || 40); await updateDoc(ref, { status: "accepted", etaMin: m, etaAt: Date.now() + m * 60000 }); }
+      else await updateDoc(ref, { status: a });
+    }
+    else if (t.id === "addm") {
+      const name = $("#mn").value.trim(), price = Number($("#mp").value), cat = $("#mc").value.trim() || "Menu";
+      if (!name || !(price > 0)) { alert("Enter the item name and price."); return; }
+      const data = { name, price, category: cat, available: true };
+      if (newImg) data.img = newImg;
+      await addDoc(collection(db, "menu"), data);
+      form = { n: "", p: "", c: "" }; newImg = ""; tab = "menu"; render();
+    }
+    else if (t.dataset.tg) { const i = menu.find(x => x.id === t.dataset.tg); await updateDoc(doc(db, "menu", i.id), { available: i.available === false }); }
+    else if (t.dataset.del) { if (confirm("Delete this item?")) await deleteDoc(doc(db, "menu", t.dataset.del)); }
+    else if (t.id === "savep") {
+      await setDoc(doc(db, "settings", "payment"), { title: $("#st").value.trim(), account: $("#sa").value.trim(), note: $("#sn").value.trim() });
+      alert("Saved.");
+    }
+    else if (t.id === "setloc") {
+      if (!navigator.geolocation) { alert("Location is not available on this phone."); return; }
+      navigator.geolocation.getCurrentPosition(async p => {
+        try { await setDoc(doc(db, "settings", "delivery"), { lat: p.coords.latitude, lng: p.coords.longitude }, { merge: true }); alert("Restaurant location saved."); }
+        catch (x) { err("Could not save (" + (x.code || x.message) + ")"); }
+      }, () => alert("Could not get the location. Please allow location access and try again."), { enableHighAccuracy: true, timeout: 20000 });
+    }
+    else if (t.id === "savd") {
+      await setDoc(doc(db, "settings", "delivery"), { etaMin: Number($("#dt").value) || 40, perKm: Number($("#dk").value) || 100, minFee: Number($("#dm").value) || 0, maxKm: Number($("#dx").value) || 0, factor: Number($("#df").value) || 1.3 }, { merge: true });
+      alert("Saved.");
+    }
+  } catch (x) { err("Could not do that (" + (x.code || x.message) + ")"); }
+});
+</script>
+</body>
+</html>
