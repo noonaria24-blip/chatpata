@@ -150,7 +150,7 @@ function initMap() {
   map = null; marker = null;
   const el = $("#map"); if (!el || !window.L) return;
   L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
-  const c = loc || (hasDel() ? { lat: dlv.lat, lng: dlv.lng } : { lat: 27.7052, lng: 68.8574 });
+  const c = loc || (hasDel() ? { lat: dlv.lat, lng: dlv.lng } : { lat: 24.8697, lng: 67.3603 });
   map = L.map(el).setView([c.lat, c.lng], loc ? 16 : 14);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   marker = L.marker([c.lat, c.lng], { draggable: true }).addTo(map);
