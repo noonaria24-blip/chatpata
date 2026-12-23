@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3A1F14">
+<title>Chat Pata Sukkur Rider</title>
+<style>
+:root{--ink:#3A1F14;--gold:#F4B400;--green:#1E7B4B;--red:#D7263D;--bg:#F2F2EE;--card:#fff;--line:#E2DED6;--mute:#7A6A60}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px;font-size:16px;line-height:1.4}
+header{background:var(--ink);color:var(--gold);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;gap:8px}
+header h1{font-size:19px;font-weight:900;line-height:1.1}header small{display:block;font-size:13px;font-weight:600;color:#e8d9c4}
+header button{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:6px 10px;font-weight:700}
+main{padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-weight:800;font-size:13px;background:var(--gold);margin:0 6px 6px 0}
+.badge.g{background:var(--green);color:#fff}.badge.m{background:#E9E4DB}
+.money{border-radius:12px;padding:14px;font-weight:900;font-size:20px;margin:6px 0 10px}
+.money.cash{background:#FFE9EC;color:var(--red);border:2px solid var(--red)}
+.money.ok{background:#E6F4EC;color:var(--green);border:2px solid var(--green)}
+.money.wait{background:#FFF6D6;border:2px solid var(--gold);font-size:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:0;background:var(--green);color:#fff;font-weight:800;border-radius:10px;padding:13px 16px;font-size:16px;text-decoration:none;display:inline-block;text-align:center;flex:1}
+.btn.o{background:var(--gold);color:var(--ink)}.btn.big{width:100%;padding:17px;font-size:19px}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+input{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus{outline:2px solid var(--gold)}
+.small{font-size:14px;color:var(--mute)}.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.big{font-size:30px;font-weight:900}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+.tabs button{flex:1;border:0;background:none;color:#cbb9ad;padding:16px 0;font-size:15px;font-weight:800}.tabs button.on{color:var(--gold)}
+#err{background:var(--red);color:#fff;padding:12px 14px;font-weight:700;display:none}
+.login{max-width:420px;margin:40px auto;padding:0 16px}
+</style>
+</head>
+<body>
+<header><div><h1>Chat Pata Sukkur<small id="who">Rider</small></h1></div><button id="out" style="display:none">Log out</button></header>
+<div id="err"></div>
+<main id="app"></main>
+<nav class="tabs" id="tabs" style="display:none"><button data-t="active" class="on">My orders</button><button data-t="done">Done today</button></nav>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB-3C9fXmBAt_HCDysv30p2ydsXVSmiq6M",
+  authDomain: "chatpata-sukkur-food.firebaseapp.com",
+  projectId: "chatpata-sukkur-food",
+  storageBucket: "chatpata-sukkur-food.firebasestorage.app",
+  messagingSenderId: "248146965919",
+  appId: "1:248146965919:web:6c465320b0d08c8b79b9aa"
+};
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const err = m => { const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; };
+const clock = ms => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+let me = null, orders = [], tab = "active", unsub = null, first = true, msg = "";
+
+onAuthStateChanged(auth, async u => {
+  if (unsub) { unsub(); unsub = null; }
+  me = null; first = true; orders = [];
+  if (!u || u.isAnonymous) { $("#out").style.display = "none"; $("#tabs").style.display = "none"; $("#who").textContent = "Rider"; loginView(); return; }
+  try {
+    const s = await getDoc(doc(db, "riders", (u.email || "").toLowerCase()));
+    if (!s.exists()) { msg = "This login is not a rider account. Ask the restaurant owner to add you as a rider."; await signOut(auth); return; }
+    me = { email: (u.email || "").toLowerCase(), ...s.data() };
+  } catch (x) { msg = "Could not check your account (" + (x.code || x.message) + ")."; await signOut(auth); return; }
+  $("#who").textContent = "Rider: " + me.name; $("#out").style.display = "block"; $("#tabs").style.display = "flex"; err("");
+  unsub = onSnapshot(query(collection(db, "orders"), where("riderEmail", "==", me.email)), s => {
+    if (!first) s.docChanges().forEach(c => { if (c.type === "added") beep(); });
+    first = false;
+    orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt?.seconds || 9e9) - (b.createdAt?.seconds || 9e9));
+    render();
+  }, e => err("Orders: " + e.code));
+});
+
+function loginView() {
+  $("#app").innerHTML = '<div class="login"><div class="card"><h2 style="margin-bottom:6px">Rider login</h2><div class="small">Use the email and password the restaurant gave you.</div>' +
+    '<label for="em">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none">' +
+    '<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">' +
+    '<div class="small" id="lm" style="color:#D7263D;margin-top:8px">' + esc(msg) + '</div>' +
+    '<div class="btns"><button class="btn" id="go">Log in</button></div></div></div>';
+  msg = "";
+}
+
+function beep() {
+  try {
+    const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .25; o.start(); o.stop(c.currentTime + .5);
+    navigator.vibrate && navigator.vibrate([300, 150, 300]);
+  } catch (e) {}
+}
+
+function card(o) {
+  const cash = o.payMethod !== "online", paid = o.payStatus === "paid";
+  const money = cash ? '<div class="money cash">Collect Rs ' + esc(o.total) + " in cash</div>"
+    : paid ? '<div class="money ok">Already paid online. Collect nothing.</div>'
+    : '<div class="money wait">Online payment is not confirmed yet. Do not collect. Call the restaurant.</div>';
+  const nav = o.lat != null ? "https://www.google.com/maps/dir/?api=1&destination=" + Number(o.lat) + "," + Number(o.lng) + "&travelmode=driving"
+    : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.address || "");
+  const pick = o.status === "assigned";
+  return '<div class="card"><span class="badge' + (pick ? "" : " g") + '">' + (pick ? "Pick up from the restaurant" : "Deliver to the customer") + "</span>" +
+    (o.etaAt ? '<span class="badge m">Deliver by ' + esc(clock(o.etaAt)) + "</span>" : "") + money +
+    "<div><b>" + esc(o.customerName) + '</b></div><div class="small">' + esc(o.address) + "</div>" + (o.note ? '<div class="small">Note: ' + esc(o.note) + "</div>" : "") +
+    (o.distanceKm ? '<div class="small">About ' + esc(o.distanceKm) + " km</div>" : "") +
+    '<div class="btns"><a class="btn o" href="tel:' + esc(o.phone) + '">Call ' + esc(o.phone) + '</a><a class="btn" href="' + esc(nav) + '" target="_blank" rel="noopener">Navigate</a></div>' +
+    '<div style="margin-top:12px">' + (o.items || []).map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span></div>").join("") + "</div>" +
+    '<div class="btns"><button class="btn big" data-a="' + (pick ? "pickedup" : "delivered") + '" data-id="' + o.id + '">' + (pick ? "I picked up the order" : "Delivered") + "</button></div></div>";
+}
+
+function render() {
+  if (!me) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.className = x.dataset.t === tab ? "on" : "");
+  const a = $("#app");
+  if (tab === "active") {
+    const l = orders.filter(o => ["assigned", "pickedup"].includes(o.status));
+    a.innerHTML = l.length ? l.map(card).join("") : '<div class="empty">No orders for you right now.<br>New orders will beep here.</div>';
+  } else {
+    const st = new Date(); st.setHours(0, 0, 0, 0);
+    const l = orders.filter(o => o.status === "delivered" && (o.deliveredAt || (o.createdAt?.seconds || 0) * 1000) >= st.getTime()).reverse();
+    const cash = l.filter(o => o.payMethod !== "online").reduce((t, o) => t + (Number(o.total) || 0), 0);
+    a.innerHTML = '<div class="card"><div class="small">Deliveries today</div><div class="big">' + l.length + "</div></div>" +
+      '<div class="money cash"><div class="small" style="color:inherit">Cash you collected today (hand over to the restaurant)</div>Rs ' + cash + "</div>" +
+      l.map(o => '<div class="card"><div class="row"><b>' + esc(o.customerName) + "</b><b>Rs " + esc(o.total) + '</b></div><div class="small">' + (o.payMethod === "online" ? "Paid online" : "Cash") + (o.deliveredAt ? " · " + esc(clock(o.deliveredAt)) : "") + "</div></div>").join("");
+  }
+}
+
+setInterval(() => { if (me && tab === "active") render(); }, 60000);
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.id === "go") {
+      $("#lm").textContent = "";
+      try { await signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); }
+      catch (x) { $("#lm").textContent = "Login failed (" + x.code + ")"; }
+    }
+    else if (t.id === "out") await signOut(auth);
+    else if (t.dataset.t) { tab = t.dataset.t; render(); }
+    else if (t.dataset.a) {
+      const o = orders.find(x => x.id === t.dataset.id), ref = doc(db, "orders", t.dataset.id);
+      if (t.dataset.a === "delivered") {
+        const cash = o.payMethod !== "online";
+        if (!confirm(cash ? "Did you collect Rs " + o.total + " in cash and deliver the order?" : "Order delivered?")) return;
+        await updateDoc(ref, Object.assign({ status: "delivered", deliveredAt: Date.now() }, cash ? { payStatus: "paid" } : {}));
+      } else await updateDoc(ref, { status: "pickedup", pickedAt: Date.now() });
+    }
+  } catch (x) { err("Could not do that (" + (x.code || x.message) + ")"); }
+});
+</script>
+</body>
+</html>
