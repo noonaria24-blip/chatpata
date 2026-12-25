@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3A1F14">
+<title>Chat Pata Sukkur Owner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--ink:#3A1F14;--gold:#F4B400;--green:#1E7B4B;--red:#D7263D;--bg:#F2F2EE;--card:#fff;--line:#E2DED6;--mute:#7A6A60}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px;font-size:16px;line-height:1.4}
+header{background:var(--ink);color:var(--gold);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;font-weight:900}header button{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:6px 10px;font-weight:700}
+main{padding:12px}
+h2{font-size:15px;font-weight:800;margin:14px 0 8px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-weight:900}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:800;font-size:13px;background:var(--gold);margin:2px 4px 2px 0}
+.badge.g{background:var(--green);color:#fff}.badge.r{background:var(--red);color:#fff}.badge.m{background:#E9E4DB}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.b{border:0;background:var(--green);color:#fff;font-weight:800;border-radius:8px;padding:12px 16px;font-size:15px}
+button.b.o{background:var(--gold);color:var(--ink)}button.b.d{background:var(--red)}button.b.s{background:#E9E4DB;color:var(--ink)}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+input{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus{outline:2px solid var(--gold)}
+.small{font-size:14px;color:var(--mute)}.empty{text-align:center;color:var(--mute);padding:36px 10px}
+a{color:var(--green);font-weight:700}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+.tabs button{flex:1;border:0;background:none;color:#cbb9ad;padding:15px 0;font-size:14px;font-weight:800}.tabs button.on{color:var(--gold)}
+.seg{display:flex;gap:8px;margin-bottom:8px}.seg button{flex:1;border:2px solid var(--line);background:#fff;border-radius:8px;padding:10px 2px;font-size:13px;font-weight:800;color:var(--ink)}.seg button.on{border-color:var(--green);background:#E6F4EC;color:var(--green)}
+#rmap{height:260px;border-radius:10px;margin-top:10px;border:1.5px solid var(--line)}
+.thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#F4E6B8;flex:none;display:block}
+.eta{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.eta b{min-width:96px;text-align:center}
+.eta button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;font-weight:800;color:var(--ink);font-size:15px}
+.card.new{border-left:6px solid var(--gold)}
+input[type=file]{padding:10px}
+.big{font-size:28px;font-weight:900}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#err{background:var(--red);color:#fff;padding:12px 14px;font-weight:700;display:none}
+.login{max-width:420px;margin:40px auto;padding:0 16px}
+</style>
+</head>
+<body>
+<header><h1>Chat Pata Sukkur · Owner</h1><button id="out" style="display:none">Log out</button></header>
+<div id="err"></div>
+<main id="app"></main>
+<nav class="tabs" id="tabs" style="display:none">
+<button data-t="orders" class="on">Orders</button><button data-t="home">Aaj</button><button data-t="menu">Menu</button><button data-t="acc">Hisaab</button><button data-t="set">Settings</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB-3C9fXmBAt_HCDysv30p2ydsXVSmiq6M",
+  authDomain: "chatpata-sukkur-food.firebaseapp.com",
+  projectId: "chatpata-sukkur-food",
+  storageBucket: "chatpata-sukkur-food.firebasestorage.app",
+  messagingSenderId: "248146965919",
+  appId: "1:248146965919:web:6c465320b0d08c8b79b9aa"
+};
+const OWNER = "noonaria24@gmail.com";
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const auth2 = getAuth(initializeApp(firebaseConfig, "setup"));
+const GKEY = ""; // yahan Google Maps API key paste karein
+if (GKEY) { const s = document.createElement("script"); s.src = "https://maps.googleapis.com/maps/api/js?key=" + GKEY; document.head.appendChild(s); }
+function gmap(el, c, z, pick) {
+  const g = new google.maps.Map(el, { center: c, zoom: z, streetViewControl: false, mapTypeControl: false, gestureHandling: "greedy" });
+  const m = new google.maps.Marker({ map: g, position: c, draggable: true });
+  const f = e => pick(e.latLng.lat(), e.latLng.lng()); m.addListener("dragend", f); g.addListener("click", f);
+  return [{ setView: (p, z) => { g.setCenter({ lat: p[0], lng: p[1] }); g.setZoom(z); }, invalidateSize() {} }, { setLatLng: p => m.setPosition({ lat: p[0], lng: p[1] }) }];
+}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LABEL = { new: "New order", accepted: "Accepted", assigned: "Rider assigned", pickedup: "On the way", delivered: "Delivered", cancelled: "Cancelled" };
+
+let tab = "orders", filter = "active", range = "today", orders = [], menu = [], pay = {}, dlv = {}, store = {}, promo = {}, riders = [], rpos = null, rmap = null, rmark = null, draft = {}, form = { n: "", p: "", c: "" }, newImg = "", started = false, first = true;
+const err = m => { const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; };
+
+onAuthStateChanged(auth, u => {
+  if (u && !u.isAnonymous && u.email === OWNER) {
+    $("#out").style.display = "block"; $("#tabs").style.display = "flex"; err("");
+    if (!started) { started = true; listen(); }
+    render();
+  } else { $("#out").style.display = "none"; $("#tabs").style.display = "none"; loginView(); }
+});
+
+function loginView(msg) {
+  $("#app").innerHTML = '<div class="login"><div class="card"><h2 style="margin-top:0">Owner login</h2>' +
+    '<label for="em">Email</label><input id="em" type="email" value="' + OWNER + '" autocomplete="username">' +
+    '<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">' +
+    '<div class="small" id="lm" style="color:#D7263D;margin-top:8px">' + esc(msg || "") + '</div>' +
+    '<div class="btns"><button class="b" id="go" style="width:100%">Log in</button></div></div></div>';
+}
+
+function listen() {
+  onSnapshot(collection(db, "orders"), s => {
+    if (!first) s.docChanges().forEach(c => { if (c.type === "added") beep(); });
+    first = false;
+    orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 9e9) - (a.createdAt?.seconds || 9e9));
+    render();
+  }, e => err("Orders: " + e.code));
+  onSnapshot(collection(db, "menu"), s => { menu = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.category).localeCompare(String(b.category))); render(); }, e => err("Menu: " + e.code));
+  onSnapshot(doc(db, "settings", "payment"), s => { pay = s.exists() ? s.data() : {}; render(); }, () => {});
+  onSnapshot(doc(db, "settings", "delivery"), s => { dlv = s.exists() ? s.data() : {}; render(); }, () => {});
+  onSnapshot(doc(db, "settings", "store"), s => { store = s.exists() ? s.data() : {}; render(); }, () => {});
+  onSnapshot(collection(db, "riders"), s => { riders = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  onSnapshot(doc(db, "settings", "promo"), s => { promo = s.exists() ? s.data() : {}; render(); }, () => {});
+}
+
+setInterval(() => { if (tab === "orders") render(); }, 30000);
+
+function shrink(file, max = 480) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = () => rej(new Error("bad image"));
+    img.src = url;
+  });
+}
+
+function beep() {
+  try {
+    const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .25; o.start(); o.stop(c.currentTime + .5);
+    navigator.vibrate && navigator.vibrate([300, 150, 300]);
+  } catch (e) {}
+}
+
+const payBadge = o => o.payMethod === "online"
+  ? (o.payStatus === "paid" ? '<span class="badge g">Online paid</span>' : '<span class="badge r">Online: confirm payment</span>')
+  : (o.payStatus === "paid" ? '<span class="badge g">Cash received</span>' : '<span class="badge m">Cash on delivery</span>');
+
+function orderCard(o) {
+  const t = o.createdAt ? new Date(o.createdAt.seconds * 1000).toLocaleString() : "Just now";
+  let b = "";
+  const defMin = Number(dlv.etaMin) || 20;
+  let e = "";
+  if (o.status === "new") {
+    const m = draft[o.id] ?? defMin;
+    e = '<div class="eta"><span class="small">Delivery time:</span><button data-eta="-5" data-id="' + o.id + '">−5</button><b>' + m + ' min</b><button data-eta="5" data-id="' + o.id + '">+5</button></div>';
+  } else if (o.etaAt && ["accepted", "assigned", "pickedup"].includes(o.status)) {
+    const left = Math.round((o.etaAt - Date.now()) / 60000);
+    e = '<div class="eta"><span class="small">Customer sees:</span><button data-eta="-5" data-id="' + o.id + '">−5</button><b>' + (left > 0 ? left + " min left" : "Late " + (-left) + " min") + '</b><button data-eta="5" data-id="' + o.id + '">+5</button></div>';
+  }
+  if (o.status === "new") b = '<button class="b" data-a="accepted" data-id="' + o.id + '">Accept</button><button class="b d" data-a="cancelled" data-id="' + o.id + '">Cancel</button>';
+  else if (o.status === "accepted") b = '<button class="b o" data-a="assign" data-id="' + o.id + '">Give to rider</button>';
+  else if (o.status === "assigned") b = '<button class="b" data-a="pickedup" data-id="' + o.id + '">Picked up</button>';
+  else if (o.status === "pickedup") b = '<button class="b" data-a="delivered" data-id="' + o.id + '">Delivered</button>';
+  if (o.payMethod === "online" && o.payStatus !== "paid" && o.status !== "cancelled") b += '<button class="b o" data-a="paid" data-id="' + o.id + '">Payment received</button>';
+  return '<div class="card' + (o.status === "new" ? " new" : "") + '"><div class="small">' + esc(t) + '</div><span class="badge' + (o.status === "delivered" ? " g" : o.status === "cancelled" ? " r" : "") + '">' + esc(LABEL[o.status] || o.status) + "</span>" + payBadge(o) +
+    "<div style='margin-top:6px'><b>" + esc(o.customerName) + '</b> · <a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + "</a></div>" +
+    '<div class="small">' + esc(o.address) + "</div>" +
+    (o.lat != null ? '<div class="small"><a href="https://www.google.com/maps?q=' + Number(o.lat) + "," + Number(o.lng) + '" target="_blank" rel="noopener">Open location in Maps</a>' + (o.distanceKm ? " · " + esc(o.distanceKm) + " km" : "") + "</div>" : "") + (o.note ? '<div class="small">Note: ' + esc(o.note) + "</div>" : "") +
+    (o.txnId ? '<div class="small">Transaction ID: <b>' + esc(o.txnId) + "</b></div>" : "") +
+    (o.riderName ? '<div class="small">Rider: <b>' + esc(o.riderName) + "</b></div>" : "") +
+    '<div style="margin-top:8px">' + (o.items || []).map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span><span>Rs " + esc(i.qty * i.price) + "</span></div>").join("") +
+    (o.deliveryFee ? '<div class="row"><span>Delivery</span><span>Rs ' + esc(o.deliveryFee) + "</span></div>" : "") +
+    '<div class="row tot"><span>Total</span><span>Rs ' + esc(o.total) + "</span></div></div>" + e + (b ? '<div class="btns">' + b + "</div>" : "") + "</div>";
+}
+
+function ridersCard() {
+  return '<div class="card"><h2 style="margin-top:0">Riders</h2><div class="small">Each rider logs in on the Rider app with the email and password you set here. The email can be any name you like, for example ali@chatpata.pk</div>' +
+    (riders.length ? riders.map(r => '<div class="row" style="margin-top:10px;align-items:center"><span><b>' + esc(r.name) + '</b><br><span class="small">' + esc(r.email) + (r.phone ? " · " + esc(r.phone) : "") + '</span></span><button class="b d" data-rdel="' + esc(r.email) + '">Remove</button></div>').join("") : '<div class="small" style="margin-top:10px">No riders yet.</div>') +
+    '<label for="rn">Rider name</label><input id="rn"><label for="rph">Rider phone</label><input id="rph" type="tel"><label for="re">Rider email</label><input id="re" type="email" autocapitalize="none"><label for="rp">Password (at least 6 characters)</label><input id="rp" type="text" autocapitalize="none">' +
+    '<div class="btns"><button class="b" id="addr" style="width:100%">Add rider</button></div></div>';
+}
+function ridersSummary(del) {
+  const by = {};
+  del.filter(o => o.riderName).forEach(o => { const r = by[o.riderName] = by[o.riderName] || { n: 0, cash: 0 }; r.n++; if (o.payMethod !== "online") r.cash += Number(o.total) || 0; });
+  const k = Object.keys(by);
+  if (!k.length) return "";
+  return '<div class="card"><h2 style="margin-top:0">Riders</h2>' + k.map(n => '<div class="row"><span><b>' + esc(n) + '</b><br><span class="small">' + by[n].n + ' deliveries</span></span><span>Cash with rider: <b>Rs ' + by[n].cash + "</b></span></div>").join("") + "</div>";
+}
+function offerCard() {
+  return '<div class="card"><h2 style="margin-top:0">Promo code</h2><div class="small">Customers type this code at checkout to get a discount.</div>' +
+    '<label for="pcd">Code</label><input id="pcd" value="' + esc(promo.code) + '" placeholder="CHAT10" autocapitalize="characters">' +
+    '<label for="ppc">Discount (%)</label><input id="ppc" type="number" inputmode="numeric" value="' + esc(promo.percent ?? 10) + '">' +
+    '<label for="pmx">Maximum discount (Rs)</label><input id="pmx" type="number" inputmode="numeric" value="' + esc(promo.maxOff ?? 100) + '">' +
+    '<label for="pmo">Minimum order (Rs)</label><input id="pmo" type="number" inputmode="numeric" value="' + esc(promo.minOrder ?? 0) + '">' +
+    '<div class="small" style="margin-top:8px">Status: <b>' + (promo.code && promo.active !== false ? "ON" : "OFF") + '</b></div>' +
+    '<div class="btns"><button class="b" id="savpm" style="flex:1">Save promo</button><button class="b s" id="offpm" style="flex:1">Turn off</button></div></div>';
+}
+const KARACHI = { lat: 24.8697, lng: 67.3603 };
+function setRpos(lat, lng, pan) {
+  rpos = { lat, lng };
+  if (rmark) rmark.setLatLng([lat, lng]);
+  if (pan && rmap) rmap.setView([lat, lng], 17);
+}
+function initRMap() {
+  rmap = null; rmark = null;
+  const el = $("#rmap"); if (!el) return;
+  if (GKEY && window.google) { const k = rpos || (typeof dlv.lat === "number" ? { lat: dlv.lat, lng: dlv.lng } : KARACHI); [rmap, rmark] = gmap(el, k, 17, (a, b) => setRpos(a, b, false)); return; }
+  if (!window.L) return;
+  L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
+  const known = rpos || (typeof dlv.lat === "number" ? { lat: dlv.lat, lng: dlv.lng } : null);
+  const c = known || KARACHI;
+  if (known) rpos = known;
+  rmap = L.map(el).setView([c.lat, c.lng], known ? 17 : 14);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(rmap);
+  rmark = L.marker([c.lat, c.lng], { draggable: true }).addTo(rmap);
+  rmark.on("dragend", () => { const p = rmark.getLatLng(); setRpos(p.lat, p.lng, false); });
+  rmap.on("click", e => setRpos(e.latlng.lat, e.latlng.lng, false));
+  setTimeout(() => rmap && rmap.invalidateSize(), 250);
+}
+
+function deliveryCard() {
+  const has = typeof dlv.lat === "number";
+  return '<div class="card"><h2 style="margin-top:0">Delivery</h2><div class="small">Customers choose their spot on a map. The fee is worked out from your restaurant location.</div>' +
+    '<div class="small" style="margin-top:8px">Restaurant location: <b>' + (has ? Number(dlv.lat).toFixed(5) + ", " + Number(dlv.lng).toFixed(5) : "not set yet") + "</b></div>" +
+    '<div id="rmap"></div><div class="small" style="margin-top:6px">Drag the pin or tap the map to mark your restaurant, then press Save.</div>' +
+    '<div class="btns"><button class="b s" id="setloc">Use my current location</button><button class="b o" id="saveloc">Save this spot as restaurant location</button></div>' +
+    '<label for="dk">Fee per km (Rs)</label><input id="dk" type="number" inputmode="numeric" value="' + esc(dlv.perKm ?? 100) + '">' +
+    '<label for="dm">Minimum fee (Rs)</label><input id="dm" type="number" inputmode="numeric" value="' + esc(dlv.minFee ?? 100) + '">' +
+    '<label for="dx">Maximum distance in km (0 = no limit)</label><input id="dx" type="number" inputmode="decimal" value="' + esc(dlv.maxKm ?? 8) + '">' +
+    '<label for="dfa">Free delivery above (Rs, 0 = never)</label><input id="dfa" type="number" inputmode="numeric" value="' + esc(dlv.freeAbove ?? 0) + '">' +
+    '<label for="dmo">Minimum order (Rs, 0 = none)</label><input id="dmo" type="number" inputmode="numeric" value="' + esc(dlv.minOrder ?? 0) + '">' +
+    '<label for="dt">Delivery time shown to customers (minutes)</label><input id="dt" type="number" inputmode="numeric" value="' + esc(dlv.etaMin ?? 20) + '"><div class="small">Customers see a range, for example 15-20 min.</div>' +
+    '<label for="df">Road factor</label><input id="df" type="number" inputmode="decimal" step="0.1" value="' + esc(dlv.factor ?? 1.3) + '"><div class="small">Map distance (straight line) x this number is about the road distance. Keep 1.3 unless fees feel too high or too low.</div>' +
+    '<div class="btns"><button class="b" id="savd" style="width:100%">Save delivery settings</button></div></div>';
+}
+
+function render() {
+  if (!auth.currentUser || auth.currentUser.isAnonymous || auth.currentUser.email !== OWNER) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.className = x.dataset.t === tab ? "on" : "");
+  const a = $("#app");
+  if (document.activeElement && ["INPUT"].includes(document.activeElement.tagName) && tab !== "orders") return;
+  if (tab === "home") {
+    const d0 = new Date().setHours(0, 0, 0, 0);
+    const l = orders.filter(o => o.status !== "cancelled" && o.createdAt && o.createdAt.seconds * 1000 >= d0);
+    a.innerHTML = '<h2>Performance · Today</h2><div class="grid"><div class="card"><div class="small">Sales</div><div class="big">Rs ' + l.reduce((t, o) => t + (Number(o.total) || 0), 0) + '</div></div><div class="card"><div class="small">Orders</div><div class="big">' + l.length + '</div></div></div>' +
+      '<div class="card"><b>Store status: ' + (store.open === false ? "🔴 Closed" : "🟢 Open") + '</b><div class="btns"><button class="b" id="tgopen">' + (store.open === false ? "Open karein" : "Close karein") + '</button></div></div>' +
+      [["orders", "done", "🕘 Order history"], ["menu", "", "📖 Menu"], ["acc", "", "🏦 Payments / Hisaab"], ["set", "", "🏷 Promotions aur Settings"]].map(x => '<div class="card"><button class="b s" style="width:100%" data-t="' + x[0] + '"' + (x[1] ? ' data-go="' + x[1] + '"' : "") + ">" + x[2] + "</button></div>").join("");
+  } else if (tab === "orders") {
+    const grp = { new: o => o.status === "new", prep: o => o.status === "accepted", out: o => ["assigned", "pickedup"].includes(o.status), done: o => ["delivered", "cancelled"].includes(o.status) };
+    if (!grp[filter]) filter = "new";
+    const list = orders.filter(grp[filter]);
+    const chip = (k, n) => '<button data-f="' + k + '" class="' + (filter === k ? "on" : "") + '">' + n + " (" + orders.filter(grp[k]).length + ")</button>";
+    const isOpen = store.open !== false;
+    a.innerHTML = '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:6px solid ' + (isOpen ? "#1E7B4B" : "#D7263D") + '"><div><b>' + (isOpen ? "Restaurant is OPEN" : "Restaurant is CLOSED") + '</b><div class="small">' + (isOpen ? "Customers can place orders." : "Customers cannot order right now.") + '</div></div><button class="b ' + (isOpen ? "d" : "") + '" id="tgopen">' + (isOpen ? "Close" : "Open") + "</button></div>" +
+      '<div class="seg">' + chip("new", "New") + chip("prep", "Preparing") + chip("out", "On the way") + chip("done", "Done") + "</div>" +
+      (list.length ? list.map(orderCard).join("") : '<div class="empty">No orders here.</div>');
+  } else if (tab === "menu") {
+    a.innerHTML = '<div class="card"><h2 style="margin-top:0">Add menu item</h2><label for="mn">Item name</label><input id="mn" placeholder="Dahi Bhalla" value="' + esc(form.n) + '">' +
+      '<label for="mp">Price (Rs)</label><input id="mp" type="number" inputmode="numeric" value="' + esc(form.p) + '"><label for="mc">Category</label><input id="mc" placeholder="Chaat, Drinks, Sweets..." value="' + esc(form.c) + '">' +
+      '<label for="mi">Photo (optional)</label><input id="mi" type="file" accept="image/*">' + (newImg ? '<img class="thumb" style="margin-top:8px;width:96px;height:96px" src="' + newImg + '" alt="">' : "") +
+      '<div class="btns"><button class="b" id="addm" style="width:100%">Add to menu</button></div></div>' +
+      (menu.length ? menu.map(i => '<div class="card"><div style="display:flex;gap:12px;align-items:center">' + (i.img ? '<img class="thumb" src="' + esc(i.img) + '" alt="">' : '<div class="thumb"></div>') + '<div style="flex:1"><div class="row"><b>' + esc(i.name) + "</b><b>Rs " + esc(i.price) + '</b></div><div class="small">' + esc(i.category) + "</div></div></div>" +
+        '<label class="small" style="margin-top:10px">' + (i.img ? "Change photo" : "Add photo") + '</label><input type="file" accept="image/*" data-pic="' + i.id + '">' +
+        '<div class="btns"><button class="b ' + (i.available === false ? "s" : "") + '" data-tg="' + i.id + '">' + (i.available === false ? "Unavailable (tap to show)" : "Available (tap to hide)") + '</button><button class="b d" data-del="' + i.id + '">Delete</button></div></div>').join("") : '<div class="empty">No items yet. Add your first one above.</div>');
+  } else if (tab === "acc") {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const inR = o => range === "all" || (o.createdAt && o.createdAt.seconds * 1000 >= start.getTime());
+    const del = orders.filter(o => inR(o) && o.status === "delivered");
+    const sum = l => l.reduce((t, o) => t + (Number(o.total) || 0), 0);
+    const cash = del.filter(o => o.payMethod !== "online"), onl = del.filter(o => o.payMethod === "online" && o.payStatus === "paid");
+    const wait = orders.filter(o => inR(o) && o.payMethod === "online" && o.payStatus !== "paid" && o.status !== "cancelled");
+    const prog = orders.filter(o => inR(o) && !["delivered", "cancelled"].includes(o.status));
+    a.innerHTML = '<div class="seg"><button data-r="today" class="' + (range === "today" ? "on" : "") + '">Today</button><button data-r="all" class="' + (range === "all" ? "on" : "") + '">All time</button></div>' +
+      '<div class="card"><div class="small">Total sales (delivered)</div><div class="big">Rs ' + sum(del) + '</div><div class="small">' + del.length + ' orders</div></div>' +
+      '<div class="grid"><div class="card"><div class="small">Cash</div><div class="big" style="font-size:22px">Rs ' + sum(cash) + '</div><div class="small">' + cash.length + ' orders</div></div>' +
+      '<div class="card"><div class="small">Online (UBL)</div><div class="big" style="font-size:22px">Rs ' + sum(onl) + '</div><div class="small">' + onl.length + ' orders</div></div></div>' +
+      '<div class="card"><div class="row"><span>Online payments waiting for your confirmation</span><b>Rs ' + sum(wait) + "</b></div><div class='row'><span>Orders still in progress</span><b>" + prog.length + " (Rs " + sum(prog) + ")</b></div></div>" + ridersSummary(del);
+  } else {
+    a.innerHTML = '<div class="card"><h2 style="margin-top:0">Online payment details (UBL)</h2><div class="small">Customers who choose Online will see this to send their payment.</div>' +
+      '<label for="st">Account title</label><input id="st" value="' + esc(pay.title) + '"><label for="sa">Account number / IBAN</label><input id="sa" value="' + esc(pay.account) + '">' +
+      '<label for="sn">Extra note (optional)</label><input id="sn" value="' + esc(pay.note) + '" placeholder="e.g. Send screenshot on WhatsApp 03XX...">' +
+      '<div class="btns"><button class="b" id="savep" style="width:100%">Save</button></div></div>' + ridersCard() + deliveryCard() + offerCard();
+    initRMap();
+  }
+}
+
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "mn") form.n = e.target.value; else if (id === "mp") form.p = e.target.value; else if (id === "mc") form.c = e.target.value;
+});
+document.addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const img = await shrink(f);
+    if (e.target.id === "mi") newImg = img;
+    else if (e.target.dataset.pic) await updateDoc(doc(db, "menu", e.target.dataset.pic), { img });
+    if (document.activeElement) document.activeElement.blur();
+    render();
+  } catch (x) { err("Could not use that photo (" + (x.code || x.message) + ")"); }
+});
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.id === "go") {
+      $("#lm").textContent = "";
+      try { await signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); }
+      catch (x) { $("#lm").textContent = "Login failed (" + x.code + ")"; }
+    } else if (t.id === "out") { await signOut(auth); started = false; first = true; }
+    else if (t.dataset.t) { tab = t.dataset.t; if (t.dataset.go) filter = t.dataset.go; render(); }
+    else if (t.dataset.f) { filter = t.dataset.f; render(); }
+    else if (t.dataset.r) { range = t.dataset.r; render(); }
+    else if (t.id === "tgopen") { await setDoc(doc(db, "settings", "store"), { open: store.open === false }, { merge: true }); }
+    else if (t.dataset.eta) {
+      const o = orders.find(x => x.id === t.dataset.id), d = Number(t.dataset.eta);
+      if (o.status === "new") { draft[o.id] = Math.max(5, (draft[o.id] ?? (Number(dlv.etaMin) || 20)) + d); render(); }
+      else await updateDoc(doc(db, "orders", o.id), { etaAt: (o.etaAt || Date.now()) + d * 60000, etaMin: Math.max(0, (o.etaMin || 0) + d) });
+    }
+    else if (t.dataset.a) {
+      const o = orders.find(x => x.id === t.dataset.id), a = t.dataset.a, ref = doc(db, "orders", t.dataset.id);
+      if (a === "assign") {
+        if (!riders.length) { alert("First add a rider in Settings, under Riders."); return; }
+        const k = prompt("Give this order to which rider? Type the number:\n" + riders.map((r, n) => (n + 1) + ". " + r.name).join("\n"));
+        const r = riders[Number(k) - 1]; if (!r) return;
+        await updateDoc(ref, { status: "assigned", riderName: r.name, riderEmail: r.email, riderPhone: r.phone || "" });
+      }
+      else if (a === "paid") await updateDoc(ref, { payStatus: "paid" });
+      else if (a === "delivered") await updateDoc(ref, { status: "delivered", payStatus: o.payMethod === "online" ? o.payStatus : "paid" });
+      else if (a === "cancelled") { if (confirm("Cancel this order?")) await updateDoc(ref, { status: "cancelled" }); }
+      else if (a === "accepted") { const m = draft[o.id] ?? (Number(dlv.etaMin) || 20); await updateDoc(ref, { status: "accepted", etaMin: m, etaAt: Date.now() + m * 60000 }); }
+      else await updateDoc(ref, { status: a });
+    }
+    else if (t.id === "addm") {
+      const name = $("#mn").value.trim(), price = Number($("#mp").value), cat = $("#mc").value.trim() || "Menu";
+      if (!name || !(price > 0)) { alert("Enter the item name and price."); return; }
+      const data = { name, price, category: cat, available: true };
+      if (newImg) data.img = newImg;
+      await addDoc(collection(db, "menu"), data);
+      form = { n: "", p: "", c: "" }; newImg = ""; tab = "menu"; render();
+    }
+    else if (t.dataset.tg) { const i = menu.find(x => x.id === t.dataset.tg); await updateDoc(doc(db, "menu", i.id), { available: i.available === false }); }
+    else if (t.dataset.del) { if (confirm("Delete this item?")) await deleteDoc(doc(db, "menu", t.dataset.del)); }
+    else if (t.id === "savep") {
+      await setDoc(doc(db, "settings", "payment"), { title: $("#st").value.trim(), account: $("#sa").value.trim(), note: $("#sn").value.trim() });
+      alert("Saved.");
+    }
+    else if (t.id === "setloc") {
+      if (!navigator.geolocation) { alert("Location is not available on this phone."); return; }
+      navigator.geolocation.getCurrentPosition(p => setRpos(p.coords.latitude, p.coords.longitude, true), () => alert("Could not get the location. Please allow location access, or move the pin on the map."), { enableHighAccuracy: true, timeout: 20000 });
+    }
+    else if (t.id === "saveloc") {
+      if (!rpos) { alert("Move the pin to your restaurant first."); return; }
+      await setDoc(doc(db, "settings", "delivery"), { lat: rpos.lat, lng: rpos.lng }, { merge: true });
+      alert("Restaurant location saved.");
+    }
+    else if (t.id === "addr") {
+      const name = $("#rn").value.trim(), phone = $("#rph").value.trim(), email = $("#re").value.trim().toLowerCase() || (phone ? phone.replace(/\D/g, "") + "@chatpata.pk" : ""), pw = $("#rp").value;
+      if (!name || !email || pw.length < 6) { alert("Enter the rider's name, an email and a password of at least 6 characters."); return; }
+      try { await createUserWithEmailAndPassword(auth2, email, pw); await signOut(auth2); }
+      catch (x) { if (x.code !== "auth/email-already-in-use") { alert("Could not create the login (" + x.code + ")"); return; } }
+      await setDoc(doc(db, "riders", email), { name, phone, email });
+      alert("Rider added. Give them this email and password.");
+    }
+    else if (t.dataset.rdel) { if (confirm("Remove this rider?")) await deleteDoc(doc(db, "riders", t.dataset.rdel)); }
+    else if (t.id === "savpm") {
+      await setDoc(doc(db, "settings", "promo"), { code: $("#pcd").value.trim().toUpperCase(), percent: Number($("#ppc").value) || 0, maxOff: Number($("#pmx").value) || 0, minOrder: Number($("#pmo").value) || 0, active: true });
+      alert("Promo saved.");
+    }
+    else if (t.id === "offpm") { await setDoc(doc(db, "settings", "promo"), { active: false }, { merge: true }); alert("Promo turned off."); }
+    else if (t.id === "savd") {
+      await setDoc(doc(db, "settings", "delivery"), { etaMin: Number($("#dt").value) || 20, freeAbove: Number($("#dfa").value) || 0, minOrder: Number($("#dmo").value) || 0, perKm: Number($("#dk").value) || 100, minFee: Number($("#dm").value) || 0, maxKm: Number($("#dx").value) || 0, factor: Number($("#df").value) || 1.3 }, { merge: true });
+      alert("Saved.");
+    }
+  } catch (x) { err("Could not do that (" + (x.code || x.message) + ")"); }
+});
+</script>
+</body>
+</html>
