@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F4B400">
+<title>Chat Pata Sukkur</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--ink:#3A1F14;--gold:#F4B400;--green:#1E7B4B;--red:#D7263D;--bg:#F2F2EE;--card:#fff;--line:#E2DED6;--mute:#7A6A60}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:150px;font-size:16px;line-height:1.4}
+header{background:var(--gold);padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 14px;position:sticky;top:0;z-index:5}
+header h1{font-size:26px;font-weight:900;letter-spacing:-.5px}
+header p{font-size:14px;font-weight:600;margin-top:2px}
+main{padding:14px}
+h2{font-size:15px;font-weight:800;margin:18px 0 8px;color:var(--mute)}
+.item{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;border:1px solid var(--line)}
+.item .nm{flex:1}.item .nm b{display:block;font-size:17px}.item .nm span{color:var(--red);font-weight:800}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button,.add{border:0;background:var(--green);color:#fff;font-weight:800;border-radius:8px;min-width:40px;height:40px;font-size:20px}
+.add{padding:0 16px;font-size:15px}
+.qty b{min-width:20px;text-align:center;font-size:17px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+.tabs button{flex:1;border:0;background:none;color:#cbb9ad;padding:16px 0;font-size:16px;font-weight:800}
+.tabs button.on{color:var(--gold)}
+.bar{position:fixed;left:12px;right:12px;bottom:calc(62px + env(safe-area-inset-bottom,0px));background:var(--green);color:#fff;border:0;border-radius:12px;padding:15px 18px;font-size:17px;font-weight:800;display:flex;justify-content:space-between;z-index:6;width:calc(100% - 24px)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:flex-end}
+.sheet>div{background:#fff;width:100%;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet h3{font-size:21px;margin-bottom:10px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.row{display:flex;justify-content:space-between;padding:6px 0}
+.tot{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;font-weight:900;font-size:19px}
+.big{width:100%;border:0;background:var(--green);color:#fff;border-radius:10px;padding:15px;font-size:18px;font-weight:800;margin-top:16px}
+.ghost{width:100%;border:0;background:none;color:var(--mute);padding:12px;font-size:15px;font-weight:700}
+.ord{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.st{display:inline-block;background:var(--gold);padding:4px 10px;border-radius:20px;font-weight:800;font-size:14px;margin:6px 0}
+.st.done{background:var(--green);color:#fff}.st.bad{background:var(--red);color:#fff}
+.prog{display:flex;gap:4px;margin:8px 0}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.f{background:var(--green)}
+.small{font-size:14px;color:var(--mute)}
+.pay{display:flex;gap:8px}.pay button{flex:1;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:12px 4px;font-weight:800;font-size:15px}.pay button.on{border-color:var(--green);background:#E6F4EC;color:var(--green)}
+.payinfo{background:#FFF6D6;border-radius:8px;padding:12px;margin-top:10px;font-size:15px}
+h2{scroll-margin-top:175px}
+.item{align-items:flex-start;padding:12px;margin-bottom:24px;border-radius:14px}
+.item .nm{padding-top:2px}.item .nm span{display:block;margin-top:4px}
+.pic{position:relative;width:96px;height:96px;flex:none;margin-bottom:6px}
+.pic img,.pic .ph{width:100%;height:100%;object-fit:cover;border-radius:12px;background:#F4E6B8;display:flex;align-items:center;justify-content:center;font-size:34px}
+.pic .ctl{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);white-space:nowrap}
+.pic .add{background:#fff;color:var(--green);border:1.5px solid var(--green);border-radius:20px;height:34px;padding:0 22px;font-size:15px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pic .qty{background:#fff;border:1.5px solid var(--green);border-radius:20px;padding:0 4px;gap:6px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pic .qty button{background:none;color:var(--green);height:32px;min-width:30px}
+.info{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:6px;display:flex;gap:16px;flex-wrap:wrap;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px}
+.chips button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-weight:800;color:var(--ink);font-size:14px}
+#sb input{margin-top:10px;border:0;border-radius:24px;padding:12px 16px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.closed{background:var(--red);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-weight:700}
+.again{width:100%;margin-top:10px;border:2px solid var(--green);background:#fff;color:var(--green);border-radius:10px;padding:12px;font-weight:800;font-size:15px}
+#map{height:230px;border-radius:10px;margin-top:8px;border:1.5px solid var(--line)}
+.locbtn{width:100%;border:2px solid var(--green);background:#fff;color:var(--green);border-radius:8px;padding:12px;font-weight:800;font-size:15px}
+#err{background:var(--red);color:#fff;padding:12px 14px;font-weight:700;display:none}
+#cur{border:0;background:none;font:inherit;font-weight:800;color:var(--ink);text-align:left;margin-bottom:6px}
+.chips button i{display:block;font-size:30px;font-style:normal}
+.chips button{border-radius:14px}
+.fav{border:0;background:none;font-size:22px;color:var(--red);margin-top:6px}
+.ban{background:var(--ink);color:var(--gold);border-radius:14px;padding:20px;font-size:21px;font-weight:900;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><button id="cur">📍 Apni location set karein</button><h1>Chat Pata Sukkur</h1><p>Order now, we deliver to your door</p><div id="sb"><input id="q" type="search" placeholder="Search dishes..." autocomplete="off"></div></header>
+<div id="err"></div>
+<main id="app"><div class="empty">Loading menu...</div></main>
+<div id="cartbar"></div>
+<nav class="tabs"><button id="t-menu" class="on">Menu</button><button id="t-orders">My orders</button><button id="t-account">Account</button></nav>
+<div id="sheet"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, addDoc, query, where, serverTimestamp, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB-3C9fXmBAt_HCDysv30p2ydsXVSmiq6M",
+  authDomain: "chatpata-sukkur-food.firebaseapp.com",
+  projectId: "chatpata-sukkur-food",
+  storageBucket: "chatpata-sukkur-food.firebasestorage.app",
+  messagingSenderId: "248146965919",
+  appId: "1:248146965919:web:6c465320b0d08c8b79b9aa"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const GKEY = ""; // yahan Google Maps API key paste karein
+if (GKEY) { const s = document.createElement("script"); s.src = "https://maps.googleapis.com/maps/api/js?key=" + GKEY; document.head.appendChild(s); }
+function gmap(el, c, z, pick) {
+  const g = new google.maps.Map(el, { center: c, zoom: z, streetViewControl: false, mapTypeControl: false, gestureHandling: "greedy" });
+  const m = new google.maps.Marker({ map: g, position: c, draggable: true });
+  const f = e => pick(e.latLng.lat(), e.latLng.lng()); m.addListener("dragend", f); g.addListener("click", f);
+  return [{ setView: (p, z) => { g.setCenter({ lat: p[0], lng: p[1] }); g.setZoom(z); }, invalidateSize() {} }, { setLatLng: p => m.setPosition({ lat: p[0], lng: p[1] }) }];
+}
+let favs = []; try { favs = JSON.parse(localStorage.getItem("cpf") || "[]"); } catch (e) {}
+function myLoc(quiet) {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    setLoc(p.coords.latitude, p.coords.longitude, true);
+    $("#cur").textContent = "📍 Current Location ✓";
+    if (window.google && GKEY) new google.maps.Geocoder().geocode({ location: loc }, r => {
+      if (!r || !r[0]) return; const t = r[0].formatted_address; $("#cur").textContent = "📍 " + t;
+      const a = $("#a"); if (a && !a.value) a.value = t;
+    });
+  }, () => { if (!quiet) alert("Location allow karein, ya map par tap karein."); }, { enableHighAccuracy: true, timeout: 15000 });
+}
+function accountView() {
+  const f = menu.filter(i => favs.includes(i.id));
+  return '<div class="ord"><h3>' + esc(saved.name || "Mehman") + '</h3><div class="small">' + esc(saved.phone) + '</div></div>' +
+    '<div class="ord"><b>📍 Saved address</b><div class="small">' + esc(saved.address || "Pehle order ke baad yahan aayega") + '</div></div>' +
+    '<div class="ord"><b>♥ Favourites</b>' + (f.length ? f.map(i => '<div class="row"><span>' + esc(i.name) + " · Rs " + esc(i.price) + '</span><button class="add" data-p="' + i.id + '">Add</button></div>').join("") : '<div class="small">Item ke saath ♡ dabayein</div>') + '</div>' +
+    '<div class="ord"><a href="https://wa.me/923022498161">❓ Help (WhatsApp)</a></div>';
+}
+const gframe = (lat, lng) => '<iframe title="Google Map" loading="lazy" style="width:100%;height:230px;border:0;border-radius:12px;margin-top:8px" src="https://maps.google.com/maps?q=' + Number(lat) + "," + Number(lng) + '&z=17&output=embed"></iframe>';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const STEPS = ["new", "accepted", "assigned", "pickedup", "delivered"];
+const LABEL = { new: "Waiting for the restaurant", accepted: "Accepted, being prepared", assigned: "Rider assigned", pickedup: "On the way to you", delivered: "Delivered", cancelled: "Cancelled" };
+
+let menu = [], cart = {}, orders = [], uid = null, tab = "menu", checkout = false, started = false, payMethod = "cash", payInfo = {}, txn = "", noteTxt = "", dlv = {}, loc = null, map = null, marker = null, store = {}, promo = {}, applied = "", search = "";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("cps") || "{}"); } catch (e) {}
+
+function showErr(m) { const e = $("#err"); e.textContent = m; e.style.display = "block"; }
+
+onAuthStateChanged(auth, u => {
+  if (u) {
+    uid = u.uid;
+    if (started) return;
+    started = true;
+    onSnapshot(collection(db, "menu"),
+      s => { menu = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(i => i.available !== false); render(); },
+      e => showErr("Could not load the menu (" + e.code + "). Ask the restaurant to check the database rules."));
+    onSnapshot(query(collection(db, "orders"), where("customerUid", "==", uid)),
+      s => { orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 9e9) - (a.createdAt?.seconds || 9e9)); render(); },
+      e => showErr("Could not load your orders (" + e.code + ")."));
+    onSnapshot(doc(db, "settings", "payment"), s => { payInfo = s.exists() ? s.data() : {}; }, () => {});
+    onSnapshot(doc(db, "settings", "delivery"), s => { dlv = s.exists() ? s.data() : {}; updateFee(); render(); }, () => {});
+    onSnapshot(doc(db, "settings", "store"), s => { store = s.exists() ? s.data() : {}; render(); }, () => {});
+    onSnapshot(doc(db, "settings", "promo"), s => { promo = s.exists() ? s.data() : {}; updateFee(); render(); }, () => {});
+  } else {
+    signInAnonymously(auth).catch(e => showErr("Could not sign in (" + e.code + "). Check your internet and try again."));
+  }
+});
+
+const cartItems = () => menu.filter(i => cart[i.id]).map(i => ({ id: i.id, name: i.name, price: Number(i.price) || 0, qty: cart[i.id] }));
+const total = () => cartItems().reduce((t, i) => t + i.price * i.qty, 0);
+const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const km = (a, b) => {
+  const r = x => x * Math.PI / 180, R = 6371, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const hasDel = () => dlv && typeof dlv.lat === "number" && typeof dlv.lng === "number";
+function delivery() {
+  if (!hasDel()) return { fee: 0, d: 0, ok: true, none: true };
+  if (!loc) return { fee: 0, d: 0, ok: false, wait: true };
+  const d = Math.round(km(dlv, loc) * (Number(dlv.factor) || 1.3) * 10) / 10, perKm = Number(dlv.perKm) || 100, min = Number(dlv.minFee) || 0, max = Number(dlv.maxKm) || 0;
+  let fee = Math.max(min, Math.ceil(d / 0.5 - 1e-9) * 0.5 * perKm);
+  if (Number(dlv.freeAbove) > 0 && total() >= Number(dlv.freeAbove)) fee = 0;
+  return { fee: Math.round(fee), d, ok: !max || d <= max, max };
+}
+function discount() {
+  const code = String(promo.code || "").trim().toLowerCase();
+  if (!applied || promo.active === false || !code || applied.trim().toLowerCase() !== code) return 0;
+  if (total() < (Number(promo.minOrder) || 0)) return 0;
+  const off = Math.round(total() * (Number(promo.percent) || 0) / 100), cap = Number(promo.maxOff) || 0;
+  return cap ? Math.min(off, cap) : off;
+}
+const grand = () => total() + delivery().fee - discount();
+function riderLine(o) {
+  if (!o.riderName || !["assigned", "pickedup"].includes(o.status)) return "";
+  return '<div style="margin:4px 0;font-weight:700">🛵 Rider: ' + esc(o.riderName) + (o.riderPhone ? ' · <a href="tel:' + esc(o.riderPhone) + '" style="color:#1E7B4B">Call</a>' : "") + "</div>";
+}
+function etaLine(o) {
+  if (o.status === "new") return '<div style="margin:4px 0;font-weight:700">Waiting for the restaurant to confirm your order...</div>';
+  if (o.etaAt && ["accepted", "assigned", "pickedup"].includes(o.status)) {
+    const m = Math.max(0, Math.round((o.etaAt - Date.now()) / 60000));
+    return '<div style="margin:6px 0;font-weight:800;font-size:17px">Expected by ' + new Date(o.etaAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · about " + m + " min</div>";
+  }
+  return "";
+}
+function setLoc(lat, lng, pan) {
+  loc = { lat, lng };
+  if ($("#gm")) { $("#gm").innerHTML = gframe(lat, lng); $("#gt2").textContent = "✓ Location mil gayi"; }
+  if (marker) marker.setLatLng([lat, lng]);
+  if (pan && map) map.setView([lat, lng], 16);
+  updateFee();
+}
+function initMap() {
+  map = null; marker = null;
+  const el = $("#map"); if (!el) return;
+  if (GKEY && window.google) { const p = loc || (hasDel() ? { lat: dlv.lat, lng: dlv.lng } : { lat: 24.866949, lng: 67.356541 }); [map, marker] = gmap(el, p, 16, (a, b) => setLoc(a, b, false)); return; }
+  if (!window.L) return;
+  L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
+  const c = loc || (hasDel() ? { lat: dlv.lat, lng: dlv.lng } : { lat: 24.8697, lng: 67.3603 });
+  map = L.map(el).setView([c.lat, c.lng], loc ? 16 : 14);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  marker = L.marker([c.lat, c.lng], { draggable: true }).addTo(map);
+  marker.on("dragend", () => { const p = marker.getLatLng(); setLoc(p.lat, p.lng, false); });
+  map.on("click", e => setLoc(e.latlng.lat, e.latlng.lng, false));
+  setTimeout(() => map && map.invalidateSize(), 250);
+}
+function updateFee() {
+  const dl = $("#dl"); if (!dl) return;
+  const d = delivery();
+  dl.textContent = d.none ? "-" : d.wait ? "Choose your location" : d.ok ? (d.fee ? "Rs " + d.fee : "FREE") + " (" + d.d.toFixed(1) + " km)" : "Too far";
+  const ds = discount(), dr = $("#dsr");
+  if (dr) { dr.style.display = ds ? "flex" : "none"; $("#dsc").textContent = "- Rs " + ds; }
+  $("#gt").textContent = "Rs " + grand();
+  document.querySelectorAll(".gtp").forEach(x => x.textContent = grand());
+  const li = $("#locinfo");
+  if (li) li.textContent = (!d.ok && !d.wait) ? "Sorry, we deliver up to " + d.max + " km only." : "Tap the map or drag the pin to your exact spot.";
+}
+
+function render() {
+  $("#sb").style.display = tab === "menu" ? "block" : "none";
+  $("#t-menu").className = tab === "menu" ? "on" : "";
+  $("#t-orders").className = tab === "orders" ? "on" : "";
+  $("#t-account").className = tab === "account" ? "on" : "";
+  const a = $("#app");
+  if (tab === "menu") {
+    if (!menu.length) { a.innerHTML = '<div class="empty">The menu is empty right now. Please check back soon.</div>'; }
+    else {
+      const cats = {};
+      const vm = search ? menu.filter(i => (String(i.name) + " " + String(i.category)).toLowerCase().includes(search.toLowerCase())) : menu;
+      vm.forEach(i => (cats[i.category || "Menu"] = cats[i.category || "Menu"] || []).push(i));
+      const names = Object.keys(cats), mins = Number(dlv.etaMin) || 20, lo = Math.max(10, mins - 5);
+      a.innerHTML = (store.open === false ? '<div class="closed">We are closed right now. You can look at the menu, but ordering is paused.</div>' : "") +
+        '<div class="ban">' + (promo.active !== false && promo.code ? esc(promo.percent) + "% OFF · Code " + esc(promo.code) : "Garma garam chaat, ghar tak 🛵") + '</div><div class="info"><span>' + (store.open === false ? "🔴 Closed" : "🟢 Open") + '</span><span>🕒 ' + lo + "–" + mins + ' min</span>' + (hasDel() ? '<span>🛵 Delivery from Rs ' + (Number(dlv.minFee) || 0) + "</span>" : "") + (Number(dlv.freeAbove) > 0 ? '<span>🎁 Free delivery above Rs ' + Number(dlv.freeAbove) + "</span>" : "") + (promo.active !== false && promo.code ? '<span>🏷 Code ' + esc(promo.code) + ": " + esc(promo.percent) + "% off</span>" : "") + "</div>" +
+        (names.length > 1 ? '<div class="chips">' + names.map((c, n) => '<button data-cat="c' + n + '"><i>' + (/drink|soda|slush|shake|juice/i.test(c) ? "🥤" : /gol|gappa/i.test(c) ? "🧆" : /sweet|ice|kulfi/i.test(c) ? "🍨" : "🥗") + "</i>" + esc(c) + "</button>").join("") + "</div>" : "") +
+        names.map((c, n) => '<h2 id="c' + n + '">' + esc(c) + "</h2>" + cats[c].map(i => {
+          const q = cart[i.id] || 0;
+          return '<div class="item"><div class="nm"><b>' + esc(i.name) + "</b><span>Rs " + esc(i.price) + '</span><button class="fav" data-fav="' + i.id + '">' + (favs.includes(i.id) ? "♥" : "♡") + "</button></div>" +
+            '<div class="pic">' + (i.img ? '<img src="' + esc(i.img) + '" alt="" loading="lazy">' : '<div class="ph">🍽</div>') + '<div class="ctl">' +
+            (q ? '<div class="qty"><button data-m="' + i.id + '">−</button><b>' + q + '</b><button data-p="' + i.id + '">+</button></div>'
+               : '<button class="add" data-p="' + i.id + '">Add</button>') + "</div></div></div>";
+        }).join("")).join("") + (names.length ? "" : '<div class="empty">No dishes found.</div>');
+    }
+  } else if (tab === "account") { a.innerHTML = accountView(); }
+  else {
+    a.innerHTML = orders.length ? orders.map(o => {
+      const idx = STEPS.indexOf(o.status);
+      const cls = o.status === "delivered" ? "st done" : o.status === "cancelled" ? "st bad" : "st";
+      return '<div class="ord"><div class="small">' + (o.createdAt ? new Date(o.createdAt.seconds * 1000).toLocaleString() : "Just now") + "</div>" +
+        '<span class="' + cls + '">' + esc(LABEL[o.status] || o.status) + "</span>" +
+        etaLine(o) +
+        riderLine(o) +
+        '<div class="small">' + (o.payMethod === "online" ? (o.payStatus === "paid" ? "Paid online" : "Online payment: waiting for the restaurant to confirm") : "Cash on delivery") + "</div>" +
+        (o.status !== "cancelled" ? '<div class="prog">' + STEPS.map((s, n) => '<i class="' + (n <= idx ? "f" : "") + '"></i>').join("") + "</div>" : "") +
+        (o.items || []).map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span><span>Rs " + esc(i.qty * i.price) + "</span></div>").join("") +
+        (o.discount ? '<div class="row"><span>Promo discount</span><span>- Rs ' + esc(o.discount) + "</span></div>" : "") +
+        (o.deliveryFee ? '<div class="row"><span>Delivery</span><span>Rs ' + esc(o.deliveryFee) + "</span></div>" : "") +
+        '<div class="row tot"><span>Total</span><span>Rs ' + esc(o.total) + "</span></div>" + (["delivered", "cancelled"].includes(o.status) ? '<button class="again" data-re="' + o.id + '">Order again</button>' : "") + "</div>";
+    }).join("") : '<div class="empty">You have not placed any orders yet.</div>';
+  }
+  const n = count();
+  $("#cartbar").innerHTML = n && tab === "menu" ? '<button class="bar" id="open"><span>View cart (' + n + ')</span><span>Rs ' + total() + "</span></button>" : "";
+  const sh = $("#sheet");
+  if (checkout && !sh.firstChild) openSheet();
+  if (!checkout) sh.innerHTML = "";
+}
+
+function openSheet() {
+  $("#sheet").innerHTML = '<div class="sheet"><div><h3>Your order</h3>' +
+    cartItems().map(i => '<div class="row"><span>' + esc(i.qty) + " × " + esc(i.name) + "</span><span>Rs " + i.qty * i.price + "</span></div>").join("") +
+    '<div class="row"><span>Items</span><span>Rs ' + total() + '</span></div>' +
+    '<div class="row"><span>Delivery</span><span id="dl"></span></div>' +
+    '<div class="row" id="dsr" style="display:none"><span>Promo discount</span><span id="dsc"></span></div>' +
+    '<div class="row tot"><span>Total</span><span id="gt"></span></div>' +
+    '<label for="pc">Promo code (optional)</label><div style="display:flex;gap:8px"><input id="pc" value="' + esc(applied) + '" placeholder="Enter code" autocapitalize="characters"><button class="locbtn" id="applyp" type="button" style="width:auto;padding:0 18px">Apply</button></div><div class="small" id="pm" style="margin-top:4px"></div>' +
+    '<label for="n">Your name</label><input id="n" value="' + esc(saved.name) + '" autocomplete="name">' +
+    '<label for="p">Phone number</label><input id="p" type="tel" value="' + esc(saved.phone) + '" autocomplete="tel">' +
+    '<label for="a">Delivery address</label><textarea id="a" rows="2">' + esc(saved.address) + "</textarea>" +
+    ('<label>Your location on the map</label><button class="locbtn" id="gps" type="button">Use my current location</button><div id="gm">' + (loc ? gframe(loc.lat, loc.lng) : gframe(24.866949, 67.356541)) + '</div><b>Current Location</b><div class="small" id="gt2">' + (loc ? "✓ Location mil gayi" : "Location abhi nahi mili, upar wala button dabayein") + '</div><button class="ghost" id="fix" type="button">Pin ghalat hai? Yahan theek karein</button><div id="map" style="display:none"></div><div class="small" id="locinfo" style="margin-top:6px"></div>') +
+    '<label for="x">Note for the restaurant (optional)</label><input id="x" value="' + esc(noteTxt) + '" placeholder="Less spicy, extra chutney...">' +
+    '<label>How will you pay?</label>' +
+    '<div class="pay"><button data-pay="cash" class="' + (payMethod === "cash" ? "on" : "") + '">Cash on delivery</button><button data-pay="online" class="' + (payMethod === "online" ? "on" : "") + '">Online (UBL)</button></div>' +
+    (payMethod === "online"
+      ? (payInfo.account
+          ? '<div class="payinfo"><b>Send Rs <span class="gtp"></span> to this UBL account:</b><br>Account title: ' + esc(payInfo.title) + '<br>Account / IBAN: ' + esc(payInfo.account) + (payInfo.note ? "<br>" + esc(payInfo.note) : "") + '</div><label for="tx">Transaction ID from your payment receipt</label><input id="tx" value="' + esc(txn) + '">'
+          : '<div class="payinfo">Online payment is not set up yet. Please choose cash.</div>')
+      : '<div class="small" style="margin-top:8px">Pay cash to the rider on delivery.</div>') +
+    '<button class="big" id="place">Place order</button><button class="ghost" id="close">Back to menu</button></div></div>';
+  initMap(); updateFee();
+  if (!loc) myLoc(true);
+}
+
+document.addEventListener("input", e => { if (e.target.id === "q") { search = e.target.value; render(); } });
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "fix") { $("#map").style.display = "block"; if (map) map.invalidateSize(); if (window.google && GKEY) initMap(); }
+  else if (t.id === "cur") myLoc(false);
+  else if (t.id === "t-account") { tab = "account"; render(); }
+  else if (t.dataset.fav) { const f = t.dataset.fav; favs = favs.includes(f) ? favs.filter(x => x !== f) : favs.concat(f); try { localStorage.setItem("cpf", JSON.stringify(favs)); } catch (e) {} render(); }
+  else if (t.dataset.p) { if (store.open === false) { alert("Sorry, we are closed right now."); return; } cart[t.dataset.p] = (cart[t.dataset.p] || 0) + 1; render(); }
+  else if (t.dataset.m) { cart[t.dataset.m] = (cart[t.dataset.m] || 1) - 1; if (cart[t.dataset.m] <= 0) delete cart[t.dataset.m]; render(); }
+  else if (t.id === "t-menu") { tab = "menu"; render(); }
+  else if (t.id === "t-orders") { tab = "orders"; render(); }
+  else if (t.id === "open") { checkout = true; render(); }
+  else if (t.id === "close") { checkout = false; render(); }
+  else if (t.dataset.cat) { const el = document.getElementById(t.dataset.cat); if (el) el.scrollIntoView({ behavior: "smooth" }); }
+  else if (t.dataset.re) {
+    const o = orders.find(x => x.id === t.dataset.re); if (!o) return;
+    cart = {}; let miss = 0;
+    (o.items || []).forEach(i => { if (menu.find(m => m.id === i.id)) cart[i.id] = i.qty; else miss++; });
+    tab = "menu"; checkout = false; render();
+    if (miss) alert("Some items from that order are not available right now.");
+  }
+  else if (t.id === "applyp") {
+    applied = $("#pc").value.trim();
+    const d = discount();
+    $("#pm").textContent = !applied ? "" : d ? "Promo applied: you save Rs " + d : "This code is not valid for your order.";
+    updateFee();
+  }
+  else if (t.id === "gps") {
+    if (!navigator.geolocation) { alert("Location is not available on this phone. Please tap the map."); return; }
+    navigator.geolocation.getCurrentPosition(p => setLoc(p.coords.latitude, p.coords.longitude, true), () => alert("Could not get your location. Please allow location access, or tap the map."), { enableHighAccuracy: true, timeout: 15000 });
+  }
+  else if (t.dataset.pay) {
+    saved = { name: $("#n").value, phone: $("#p").value, address: $("#a").value };
+    noteTxt = $("#x").value; txn = $("#tx") ? $("#tx").value : txn;
+    payMethod = t.dataset.pay; openSheet();
+  }
+  else if (t.id === "place") {
+    const name = $("#n").value.trim(), phone = $("#p").value.trim(), address = $("#a").value.trim();
+    if (!name || !phone || !address) { alert("Please fill in your name, phone number and address."); return; }
+    const dv = delivery();
+    if (!loc) { alert("Please choose your delivery location on the map."); return; }
+    if (!dv.ok) { alert("Sorry, your location is too far for delivery."); return; }
+    if (store.open === false) { alert("Sorry, we are closed right now."); return; }
+    if (Number(dlv.minOrder) > 0 && total() < Number(dlv.minOrder)) { alert("Minimum order is Rs " + Number(dlv.minOrder) + "."); return; }
+    txn = $("#tx") ? $("#tx").value.trim() : "";
+    if (payMethod === "online" && !payInfo.account) { alert("Online payment is not set up yet. Please choose cash."); return; }
+    if (payMethod === "online" && !txn) { alert("Please enter the transaction ID of your payment."); return; }
+    t.disabled = true; t.textContent = "Placing order...";
+    try {
+      saved = { name, phone, address };
+      try { localStorage.setItem("cps", JSON.stringify(saved)); } catch (err) {}
+      await addDoc(collection(db, "orders"), {
+        customerUid: uid, customerName: name, phone, address, note: $("#x").value.trim(),
+        items: cartItems(), total: grand(), subtotal: total(), discount: discount(), promo: discount() ? applied : "", deliveryFee: dv.fee, distanceKm: Math.round(dv.d * 10) / 10, lat: loc ? loc.lat : null, lng: loc ? loc.lng : null, payMethod, payStatus: payMethod === "cash" ? "cash_due" : "pending_verify", txnId: payMethod === "online" ? txn : "", status: "new", riderId: null, riderName: null, createdAt: serverTimestamp()
+      });
+      cart = {}; checkout = false; tab = "orders"; txn = ""; noteTxt = ""; render();
+    } catch (err) {
+      t.disabled = false; t.textContent = "Place order";
+      alert("Order was not sent (" + err.code + "). Check your internet and try again.");
+    }
+  }
+});
+setInterval(() => { if (tab === "orders" && !checkout) render(); }, 30000);
+render();
+</script>
+</body>
+</html>
