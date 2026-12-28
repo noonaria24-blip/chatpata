@@ -1,0 +1,30 @@
+{
+ "id": "/chatpata/customer.html",
+ "name": "Chat Pata Sukkur Food Corner",
+ "short_name": "Chat Pata",
+ "description": "Chaat, fries aur burger ka online order",
+ "start_url": "/chatpata/customer.html",
+ "scope": "/chatpata/customer.html",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#F4B400",
+ "theme_color": "#F4B400",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

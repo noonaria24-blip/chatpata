@@ -1,0 +1,30 @@
+{
+ "id": "/chatpata/rider-7.html",
+ "name": "Chat Pata Rider",
+ "short_name": "CP Rider",
+ "description": "Chaat, fries aur burger ka online order",
+ "start_url": "/chatpata/rider-7.html",
+ "scope": "/chatpata/rider-7.html",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#F4B400",
+ "theme_color": "#F4B400",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
